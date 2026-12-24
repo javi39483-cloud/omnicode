@@ -27,8 +27,11 @@ assert.equal(loader.ok, true);
 assert.ok(loader.counts.agents >= 2);
 assert.ok(loader.counts.workflows >= 2);
 assert.ok(loader.counts.skills >= 2);
+assert.ok(loader.counts.commands >= 4);
 const manifest = JSON.parse(fs.readFileSync('core/manifest.json', 'utf8'));
 assert.equal(manifest.engines.opencode.detected, true);
 assert.equal(manifest.engines.qwen_code.detected, true);
+assert.ok(fs.existsSync('.opencode/commands/plan.md'));
+assert.ok(fs.existsSync('adapters/qwen-code/commands/review.md'));
 
 console.log('SMOKE OK', { router: route.recommendation, counts: loader.counts });

@@ -41,6 +41,7 @@ function main() {
       agents: listMarkdown('agents'),
       workflows: listMarkdown('workflows'),
       skills: listSkills('skills'),
+      commands: listMarkdown('commands'),
       instructions: ['AGENTS.md', 'CLAUDE.md'].filter(p => fs.existsSync(path.join(root,p))),
       routing: '.omnicode/model-profiles.yaml'
     }
@@ -54,7 +55,8 @@ function main() {
     console.log(JSON.stringify({ ok: true, out, counts: {
       agents: manifest.shared.agents.length,
       workflows: manifest.shared.workflows.length,
-      skills: manifest.shared.skills.length
+      skills: manifest.shared.skills.length,
+      commands: manifest.shared.commands.length
     } }, null, 2));
   } else {
     console.log(json);

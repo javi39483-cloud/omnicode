@@ -42,6 +42,24 @@
         "path": "skills/unified-review/SKILL.md"
       }
     ],
+    "commands": [
+      {
+        "name": "build",
+        "path": "commands/build.md"
+      },
+      {
+        "name": "debug",
+        "path": "commands/debug.md"
+      },
+      {
+        "name": "plan",
+        "path": "commands/plan.md"
+      },
+      {
+        "name": "review",
+        "path": "commands/review.md"
+      }
+    ],
     "instructions": [
       "AGENTS.md",
       "CLAUDE.md"
