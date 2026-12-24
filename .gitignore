@@ -20,3 +20,7 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# upstream clones (grandes, se sincronizan con scripts/sync-upstreams.ps1)
+upstreams/opencode/
+upstreams/qwen-code/
