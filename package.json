@@ -13,6 +13,8 @@
     "bridge": "node ./core/src/bridge.mjs --target all",
     "bridge:opencode": "node ./core/src/bridge.mjs --target opencode",
     "bridge:qwen": "node ./core/src/bridge.mjs --target qwen-code",
+    "load": "node ./core/src/loader.mjs --out core/manifest.json",
+    "test": "node ./tests/smoke.mjs",
     "bootstrap": "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1",
     "start": "powershell -ExecutionPolicy Bypass -File ./scripts/omnicode.ps1",
     "sync:upstreams": "powershell -ExecutionPolicy Bypass -File ./scripts/sync-upstreams.ps1"

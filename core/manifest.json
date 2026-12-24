@@ -1,0 +1,51 @@
+{
+  "name": "omnicode",
+  "version": "0.1.0",
+  "engines": {
+    "opencode": {
+      "detected": true,
+      "config": "opencode.json"
+    },
+    "qwen_code": {
+      "detected": true,
+      "adapter": "adapters/qwen-code/settings.omnicode.example.json"
+    }
+  },
+  "shared": {
+    "agents": [
+      {
+        "name": "researcher",
+        "path": "agents/researcher.md"
+      },
+      {
+        "name": "reviewer",
+        "path": "agents/reviewer.md"
+      }
+    ],
+    "workflows": [
+      {
+        "name": "debug",
+        "path": "workflows/debug.md"
+      },
+      {
+        "name": "plan-build-review",
+        "path": "workflows/plan-build-review.md"
+      }
+    ],
+    "skills": [
+      {
+        "name": "unified-debug",
+        "path": "skills/unified-debug/SKILL.md"
+      },
+      {
+        "name": "unified-review",
+        "path": "skills/unified-review/SKILL.md"
+      }
+    ],
+    "instructions": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "routing": ".omnicode/model-profiles.yaml"
+  }
+}
