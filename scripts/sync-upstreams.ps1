@@ -20,10 +20,16 @@ foreach ($r in $repos) {
   }
   if ($AsSubmodules) {
     Write-Host "[submodule] $($r.name)" -ForegroundColor Cyan
-    git submodule add $r.url $path
+    & git submodule add $r.url $path
+    if ($LASTEXITCODE -ne 0) { throw "git submodule add failed for $($r.name)" }
   } else {
     Write-Host "[clone shallow] $($r.name)" -ForegroundColor Cyan
-    git clone --depth 1 --branch $($r.ref) $r.url $path
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & git clone --depth 1 --branch $($r.ref) $r.url $path 2>&1 | ForEach-Object { $_.ToString() }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+    if ($code -ne 0) { throw "git clone failed for $($r.name) (exit $code)" }
   }
 }
 

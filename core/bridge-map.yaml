@@ -1,0 +1,60 @@
+# Bridge map: OpenCode <-> Qwen Code -> OmniCode
+
+concepts:
+  agent_modes:
+    opencode: ["build (primary)", "plan (primary, read-only)", "general (subagent)"]
+    qwen_code: ["default/plan/auto-edit/yolo approval modes", "subagents", "agent teams"]
+    omnicode: ["build", "plan", "review", "research", "debug"] 
+
+  config:
+    opencode: "opencode.json / opencode.jsonc"
+    qwen_code: "settings + provider config + QWEN.md/AGENTS.md"
+    omnicode: "omnicode.config.yaml + opencode.json + AGENTS.md + .omnicode/*"
+
+  instructions:
+    opencode: "AGENTS.md / project instructions"
+    qwen_code: "QWEN.md / AGENTS.md"
+    omnicode: "AGENTS.md (source of truth) + CLAUDE.md (compat)"
+
+  skills:
+    opencode: "skills/plugins ecosystem"
+    qwen_code: "skills + auto-skills + /learn"
+    omnicode: "skills/ + workflows/ + .omnicode/prompts/"
+
+  mcp:
+    opencode: "mcp config in opencode.json"
+    qwen_code: "MCP servers"
+    omnicode: "mcp section in opencode.json (runtime-specific adapters)"
+
+  model_routing:
+    opencode: "provider/model selection per agent/session"
+    qwen_code: "multi-provider/protocol switching"
+    omnicode: ".omnicode/model-profiles.yaml + providers.yaml (task-based routing)"
+
+  sessions_memory:
+    opencode: "sessions + compaction"
+    qwen_code: "auto-memory, session resume, QWEN.md"
+    omnicode: "docs/decisions + workflows + (roadmap) persistent memory"
+
+  surfaces:
+    opencode: ["terminal", "desktop", "ide"]
+    qwen_code: ["terminal", "desktop", "web", "ide", "sdk", "channels", "daemon"]
+    omnicode: ["terminal-first now", "web/desktop/sdk/channels via qwen-code adapter (roadmap)"]
+
+porting_priority:
+  - id: unified-router
+    from: [opencode, qwen-code, deepseek]
+    to: core/src/router.mjs
+    why: "una sola decisión de modelo por tarea"
+  - id: unified-launcher
+    from: [opencode, qwen-code]
+    to: scripts/omnicode.ps1
+    why: "una sola entrada"
+  - id: skill-pack
+    from: [qwen-code, claude-code]
+    to: skills/workflows
+    why: "flujos repetibles"
+  - id: sdk-daemon
+    from: [qwen-code]
+    to: roadmap phase 2
+    why: "multi-superficie"

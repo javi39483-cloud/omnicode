@@ -1,0 +1,18 @@
+{
+  "name": "omnicode",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unified AI coding harness mixing OpenCode + Qwen Code + Claude Code workflows + DeepSeek/Qwen models",
+  "type": "module",
+  "bin": {
+    "omnicode-router": "./core/src/router.mjs"
+  },
+  "scripts": {
+    "route": "node ./core/src/router.mjs --task plan_review",
+    "route:list": "node ./core/src/router.mjs --list",
+    "bootstrap": "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1",
+    "start": "powershell -ExecutionPolicy Bypass -File ./scripts/omnicode.ps1",
+    "sync:upstreams": "powershell -ExecutionPolicy Bypass -File ./scripts/sync-upstreams.ps1"
+  },
+  "license": "MIT"
+}
