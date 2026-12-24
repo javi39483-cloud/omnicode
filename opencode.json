@@ -1,0 +1,73 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "name": "omnicode",
+  "description": "OmniCode: fusión OpenCode + Claude Code + Qwen Code + DeepSeek/Harmony",
+  "instructions": [
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "permission": {
+    "*": "ask",
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "todoread": "allow",
+    "todowrite": "allow",
+    "webfetch": "allow",
+    "websearch": "allow",
+    "bash": "ask",
+    "edit": "ask",
+    "write": "ask"
+  },
+  "agent": {
+    "build": {
+      "description": "Implementación completa (OpenCode build): edita y ejecuta con cuidado.",
+      "mode": "primary",
+      "permission": {
+        "edit": "allow",
+        "write": "allow",
+        "bash": "ask"
+      }
+    },
+    "plan": {
+      "description": "Análisis read-only (OpenCode plan): explora y planifica sin modificar.",
+      "mode": "primary",
+      "permission": {
+        "edit": "deny",
+        "write": "deny",
+        "bash": "ask"
+      }
+    },
+    "review": {
+      "description": "Revisor (estilo Claude Code): busca bugs, regresiones y tests faltantes.",
+      "mode": "subagent",
+      "permission": {
+        "edit": "deny",
+        "write": "deny",
+        "bash": "ask"
+      }
+    },
+    "research": {
+      "description": "Investigador (estilo Qwen/OpenCode): mapea código y verifica docs antes de implementar.",
+      "mode": "subagent",
+      "permission": {
+        "edit": "deny",
+        "write": "deny",
+        "bash": "ask",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "debug": {
+      "description": "Depurador sistemático: reproduce, aísla causa raíz, propone fix mínimo.",
+      "mode": "subagent",
+      "permission": {
+        "edit": "ask",
+        "write": "ask",
+        "bash": "ask"
+      }
+    }
+  },
+  "mcp": {}
+}

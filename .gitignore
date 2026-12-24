@@ -1,0 +1,22 @@
+﻿# secrets
+.env
+.env.*
+*.key
+*.pem
+.omnicode/providers.yaml
+.omnicode/secrets.*
+
+# deps/build
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+__pycache__/
+*.pyc
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

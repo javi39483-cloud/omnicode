@@ -1,0 +1,47 @@
+# Copia este archivo a providers.yaml y completa tus claves (NO lo commitees).
+
+providers:
+  deepseek:
+    type: openai-compatible
+    base_url: https://api.deepseek.com/v1
+    api_key_env: DEEPSEEK_API_KEY
+    models:
+      - deepseek-chat
+      - deepseek-reasoner
+    notes: "DeepSeek: fuerte en código/razonamiento costo-eficiente."
+
+  qwen:
+    type: openai-compatible
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+    models:
+      - qwen3-coder-plus
+      - qwen2.5-coder
+    notes: "Qwen Code/Coder: buen rendimiento coding y ecosistema Qwen."
+
+  anthropic:
+    type: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+    models:
+      - claude-sonnet-latest
+    notes: "Claude Code style: excelente revisión/razonamiento."
+
+  openai_compatible:
+    type: openai-compatible
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    models:
+      - gpt-5
+    notes: "Slot genérico OpenAI-compatible."
+
+  ollama_local:
+    type: ollama
+    base_url: http://localhost:11434
+    models:
+      - qwen2.5-coder:7b
+      - deepseek-coder:6.7b
+    notes: "Local/offline. Ideal para quick edits y privacidad."
+
+harmony:
+  enabled: true
+  notes: "Para modelos gpt-oss/harmony usar openai/harmony como referencia de formato de respuesta."

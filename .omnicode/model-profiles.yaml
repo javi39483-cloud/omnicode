@@ -1,0 +1,72 @@
+# OmniCode model routing (best-of)
+# Objetivo: elegir el modelo correcto por tarea (calidad/costo/latencia).
+
+default: balanced
+
+profiles:
+  balanced:
+    plan_review: reasoning_strong
+    coding_deep: coding_strong
+    quick_edit: fast
+    search_summarize: fast
+    fim_completion: fim
+
+  max_quality:
+    plan_review: reasoning_strong
+    coding_deep: reasoning_strong
+    quick_edit: coding_strong
+    search_summarize: fast
+    fim_completion: fim
+
+  low_cost:
+    plan_review: coding_strong
+    coding_deep: coding_strong
+    quick_edit: fast
+    search_summarize: fast
+    fim_completion: fim
+
+slots:
+  reasoning_strong:
+    preferred:
+      - provider: deepseek
+        model: deepseek-reasoner
+      - provider: qwen
+        model: qwen3-coder-plus
+      - provider: anthropic
+        model: claude-sonnet-latest
+      - provider: openai
+        model: gpt-5
+  coding_strong:
+    preferred:
+      - provider: deepseek
+        model: deepseek-chat
+      - provider: qwen
+        model: qwen3-coder-plus
+      - provider: anthropic
+        model: claude-sonnet-latest
+  fast:
+    preferred:
+      - provider: deepseek
+        model: deepseek-chat
+      - provider: qwen
+        model: qwen-code-fast
+      - provider: ollama
+        model: qwen2.5-coder:7b
+  fim:
+    preferred:
+      - provider: deepseek
+        model: deepseek-coder-fim
+      - provider: qwen
+        model: qwen2.5-coder
+
+routing_rules:
+  - when: "tarea toca auth/pagos/migraciones/seguridad"
+    use: reasoning_strong
+  - when: "bug difícil o diseño de arquitectura"
+    use: reasoning_strong
+  - when: "editar 1-3 archivos con alcance claro"
+    use: fast
+  - when: "generar código nuevo multi-archivo"
+    use: coding_strong
+  - when: "autocompletado inline / fill-in-the-middle"
+    use: fim
