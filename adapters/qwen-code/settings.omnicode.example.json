@@ -1,0 +1,36 @@
+{
+  "$schema": "omnicode-qwen-adapter-v1",
+  "instructions": [
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "modelRouting": {
+    "profile": "balanced",
+    "config": ".omnicode/model-profiles.yaml"
+  },
+  "fusion": {
+    "agent_model": "opencode",
+    "surfaces": "qwen-code",
+    "workflows": "claude-code",
+    "models": [
+      "deepseek",
+      "qwen",
+      "anthropic",
+      "openai-compatible",
+      "ollama"
+    ]
+  },
+  "recommendedUsage": {
+    "terminal": "qwen",
+    "web": "qwen serve --open",
+    "headless": "qwen -p \"<task>\""
+  },
+  "agentRoles": {
+    "plan": "read-only analysis, no edits",
+    "build": "implement changes with verification",
+    "review": "bug/regression/test-gap review",
+    "research": "code/docs investigation before coding"
+  },
+  "providersPolicy": ".omnicode/providers.example.yaml",
+  "note": "Plantilla de adaptación OmniCode para Qwen Code. Ajustar a la versión instalada de Qwen Code."
+}

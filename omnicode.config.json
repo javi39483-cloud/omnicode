@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "project": {
+    "name": "omnicode",
+    "mission": "Un solo agente de código que combina OpenCode + Qwen Code + Claude Code workflows + modelos DeepSeek/Qwen"
+  },
+  "engine": {
+    "default": "auto",
+    "prefer": ["opencode", "qwen-code"]
+  },
+  "upstreams": {
+    "opencode": { "repo": "https://github.com/anomalyco/opencode", "role": "runtime principal terminal/agentes/permisos/MCP", "ref": "dev" },
+    "qwen-code": { "repo": "https://github.com/QwenLM/qwen-code", "role": "runtime alterno multi-superficie/SDK/canales/memoria", "ref": "main" },
+    "claude-code": { "repo": "https://github.com/anthropics/claude-code", "role": "referencia workflows/review" },
+    "deepseek-coder": { "repo": "https://github.com/deepseek-ai/DeepSeek-Coder", "role": "modelos codigo/FIM" },
+    "harmony": { "repo": "https://github.com/openai/harmony", "role": "compat formato respuesta" }
+  },
+  "fusion": {
+    "agent_model": "opencode",
+    "surfaces": "qwen-code",
+    "workflows": "claude-code",
+    "models": ["deepseek", "qwen", "anthropic", "openai-compatible", "ollama"]
+  },
+  "routing": {
+    "profile": "balanced",
+    "config": ".omnicode/model-profiles.yaml"
+  }
+}

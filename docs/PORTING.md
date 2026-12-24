@@ -18,6 +18,8 @@ Objetivo: mezclar capacidades reales de ambos motores en una sola experiencia.
 | Workflows review/debug/PR | Claude Code style | `workflows/` | base hecha |
 | Model routing DeepSeek/Qwen/local | DeepSeek+Qwen | `.omnicode/model-profiles.yaml` | hecho |
 | Harmony format compat | OpenAI Harmony | providers/harmony | documentado |
+| Bridge config unificada -> OpenCode/Qwen | ambos | `core/src/bridge.mjs` + `adapters/*/generated*` | hecho (runnable) |
+| Upstreams locales (referencia) | ambos | `upstreams/opencode`, `upstreams/qwen-code` | hecho (shallow clone) |
 
 ## Flujo de porting por feature
 1. Elegir feature en `upstreams/opencode` o `upstreams/qwen-code`.

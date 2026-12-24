@@ -10,13 +10,16 @@ Esta carpeta define la capa de unificación entre **OpenCode** y **Qwen Code**.
 ## Piezas reales
 - `bridge-map.yaml`: mapeo de conceptos OpenCode <-> Qwen Code -> OmniCode.
 - `src/router.mjs`: router de modelos por tarea (lee `.omnicode/model-profiles.yaml`).
+- `src/bridge.mjs`: genera configs/adapters para ambos motores desde la config unificada.
 
-## Uso del router
+## Uso
 ```powershell
+# Router (elige modelo por tarea)
 node core/src/router.mjs --list
-node core/src/router.mjs --task plan_review
 node core/src/router.mjs --task coding_deep --profile max_quality
-node core/src/router.mjs --task quick_edit --profile low_cost
+
+# Bridge (genera configs para ambos motores)
+node core/src/bridge.mjs --target all
 ```
 
 ## Estrategia de "mezcla" real
