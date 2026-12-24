@@ -1,14 +1,14 @@
 # OmniCode
 
-**OmniCode** es un repo único que fusiona lo mejor de:
+**OmniCode** es **un solo repo que mezcla (fusiona) OpenCode + Qwen Code** como motores, y suma la disciplina de Claude Code + modelos DeepSeek/Qwen.
 
-- **OpenCode** (anomalyco/opencode): agentes `build/plan`, permisos, MCP/LSP, flujo terminal-first.
-- **Claude Code** (anthropics/claude-code): disciplina de workflows git/PR, convenciones de instrucciones (AGENTS/CLAUDE), enfoque de seguridad y ergonomía de comandos.
-- **Qwen Code** (QwenLM/qwen-code): multi-interfaz (CLI/web/IDE/SDK), subagentes/skills/memoria, orquestación avanzada.
-- **DeepSeek** (deepseek-ai/DeepSeek-Coder + modelos DeepSeek): perfiles de modelo orientados a código (reasoning/coding/económico) y soporte FIM.
-- **OpenAI Harmony** (openai/harmony): compatibilidad de formato de respuesta para modelos tipo gpt-oss/harmony.
+- **OpenCode** (anomalyco/opencode): runtime principal (CLI/TUI, agentes `build/plan`, permisos, MCP/LSP).
+- **Qwen Code** (QwenLM/qwen-code): runtime alterno y fuente de capacidades (web/desktop/SDK/canales/memoria/subagentes).
+- **Claude Code** (anthropics/claude-code): disciplina de workflows git/PR, convenciones (AGENTS/CLAUDE), revisión.
+- **DeepSeek** (deepseek-ai/DeepSeek-Coder + modelos DeepSeek): perfiles de modelo coding/reasoning/FIM.
+- **OpenAI Harmony** (openai/harmony): compat de formato de respuesta para modelos tipo gpt-oss/harmony.
 
-> Este repo es un **harness/framework de configuración + orquestación** (no un fork copiado de esos proyectos). Respeta licencias y marcas: no es afiliado a OpenCode, Anthropic, Qwen ni DeepSeek.
+> Este repo es un **harness/framework de unificación** (no copia el código interno de esos proyectos). Respeta licencias y marcas: no es afiliado a OpenCode, Anthropic, Qwen ni DeepSeek.
 
 ## Qué incluye (best-of)
 
@@ -24,23 +24,23 @@
 
 ```text
 omnicode/
-  README.md
-  AGENTS.md
-  CLAUDE.md
-  opencode.json            # config OpenCode (agentes, permisos, MCP)
+  omnicode.config.yaml      # CONFIG UNIFICADA (mezcla ambos motores)
+  opencode.json             # config nativa OpenCode (agentes/permisos/MCP)
+  AGENTS.md / CLAUDE.md     # instrucciones unificadas
   .omnicode/
-    model-profiles.yaml    # routing por tarea
-    providers.example.yaml # plantillas de proveedores
-    prompts/               # prompts base fusionados
-  agents/                  # definiciones de agentes
-  skills/                  # skills locales del proyecto
-  workflows/               # playbooks (plan/build/review/debug/pr)
-  docs/
-    ARCHITECTURE.md
-    FUSION-MAP.md
-    ROADMAP.md
+    model-profiles.yaml     # routing por tarea (DeepSeek/Qwen/Claude/Ollama)
+    providers.example.yaml  # plantillas de proveedores
+    prompts/                # prompt fusionado
+  adapters/
+    opencode/adapter.md     # mapeo OmniCode -> OpenCode
+    qwen-code/adapter.md    # mapeo OmniCode -> Qwen Code
+  agents/                   # roles (reviewer/researcher)
+  workflows/                # plan/build/review/debug
   scripts/
+    omnicode.ps1            # LAUNCHER UNIFICADO (auto/opencode/qwen-code)
+    sync-upstreams.ps1      # clona upstreams OpenCode+Qwen Code (referencia)
     bootstrap.ps1
+  docs/
 ```
 
 ## Inicio rápido (Windows / PowerShell)
@@ -48,7 +48,16 @@ omnicode/
 ```powershell
 cd "C:\Users\Compras Publicas\omnicode"
 ./scripts/bootstrap.ps1
-# Luego abre este directorio con OpenCode y usa los agentes/workflows.
+
+# Lanza el motor unificado (auto-detecta OpenCode o Qwen Code)
+./scripts/omnicode.ps1
+
+# O forzar motor:
+./scripts/omnicode.ps1 -Engine opencode
+./scripts/omnicode.ps1 -Engine qwen-code
+
+# (Opcional) traer ambos upstreams para trabajar la fusión a nivel código:
+./scripts/sync-upstreams.ps1
 ```
 
 ## Filosofía de fusión

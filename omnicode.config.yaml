@@ -1,0 +1,51 @@
+# OmniCode unified config (mezcla OpenCode + Qwen Code)
+version: 1
+
+project:
+  name: omnicode
+  mission: "Un solo agente de código que combina OpenCode (core terminal/agentes) + Qwen Code (multi-superficie/SDK/memoria) + Claude Code (disciplina) + DeepSeek/Qwen (modelos)."
+
+engine:
+  # "opencode" = usa OpenCode como runtime principal (recomendado ahora)
+  # "qwen-code" = usa Qwen Code como runtime principal
+  # "auto" = el launcher elige según lo instalado
+  default: auto
+  prefer: [opencode, qwen-code]
+
+upstreams:
+  opencode:
+    repo: https://github.com/anomalyco/opencode
+    role: "runtime principal: TUI/CLI, agentes build/plan, permisos, MCP/LSP"
+    ref: dev
+  qwen-code:
+    repo: https://github.com/QwenLM/qwen-code
+    role: "runtime alterno y fuente de features: web/desktop/SDK/canales/memoria/arena"
+    ref: main
+  claude-code:
+    repo: https://github.com/anthropics/claude-code
+    role: "referencia de workflows/UX de comandos y revisión"
+  deepseek-coder:
+    repo: https://github.com/deepseek-ai/DeepSeek-Coder
+    role: "referencia/modelos de código y FIM"
+  harmony:
+    repo: https://github.com/openai/harmony
+    role: "compat de formato de respuesta (gpt-oss/harmony)"
+
+fusion:
+  agent_model:
+    source: opencode
+    details: "build/plan + subagentes con permisos allow/ask/deny"
+  surfaces:
+    source: qwen-code
+    details: "roadmap/adapter para web, desktop, SDK, headless, canales"
+  workflows:
+    source: claude-code
+    details: "AGENTS/CLAUDE, review, PR, debug disciplinado"
+  models:
+    source: [deepseek, qwen, anthropic, openai-compatible, ollama]
+    details: "routing por tarea en .omnicode/model-profiles.yaml"
+
+routing:
+  profile: balanced
+  config: .omnicode/model-profiles.yaml
+  providers: .omnicode/providers.yaml

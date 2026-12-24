@@ -1,26 +1,29 @@
 # Arquitectura OmniCode
 
 ## Objetivo
-Un solo repo que orquesta agentes de código con lo mejor de OpenCode, Claude Code, Qwen Code y DeepSeek (modelos) + compat Harmony.
+Un solo repo que **mezcla OpenCode + Qwen Code** (dos motores, una sola interfaz/config) y suma disciplina Claude Code + modelos DeepSeek/Qwen.
 
 ## Capas
 
 ```mermaid
 flowchart TD
-  U[Usuario] --> CLI[CLI/TUI OpenCode-compatible]
-  CLI --> ORCH[Orchestrator]
-  ORCH --> PLAN[Agent: plan]
-  ORCH --> BUILD[Agent: build]
-  ORCH --> REVIEW[Agent: review]
-  ORCH --> RESEARCH[Agent: research]
-  ORCH --> ROUTER[Model Router]
+  U[Usuario] --> L[Launcher unificado: scripts/omnicode.ps1]
+  L --> OC[Motor A: OpenCode]
+  L --> QC[Motor B: Qwen Code]
+  OC --> CORE[Core OmniCode: config + routing + workflows]
+  QC --> CORE
+  CORE --> PLAN[Agent: plan]
+  CORE --> BUILD[Agent: build]
+  CORE --> REVIEW[Agent: review]
+  CORE --> RESEARCH[Agent: research]
+  CORE --> ROUTER[Model Router]
   ROUTER --> DS[DeepSeek]
   ROUTER --> QW[Qwen]
   ROUTER --> CL[Claude/Anthropic]
   ROUTER --> OA[OpenAI-compatible/Harmony]
   ROUTER --> OL[Ollama local]
-  ORCH --> TOOLS[Tools: fs/git/bash/web/MCP/LSP]
-  ORCH --> MEM[Memory/Skills/Workflows]
+  CORE --> TOOLS[Tools: fs/git/bash/web/MCP/LSP]
+  CORE --> MEM[Memory/Skills/Workflows]
 ```
 
 ## Principios
