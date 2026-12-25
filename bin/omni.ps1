@@ -6,13 +6,25 @@ param(
 )
 
 $root = Split-Path -Parent $PSScriptRoot
-Set-Location $root
+$cwd = (Get-Location).Path
 
 switch ($Command) {
-  "start" { & "$root\scripts\omnicode.ps1" -Engine auto @Rest }
-  "open"  { & "$root\scripts\omnicode.ps1" -Engine auto @Rest }
-  "o"     { & "$root\scripts\omnicode.ps1" -Engine opencode @Rest }
-  "q"     { & "$root\scripts\omnicode.ps1" -Engine qwen-code @Rest }
+  "start" {
+    Write-Host "OmniCode (fusion OpenCode+Qwen Code+DeepSeek) -> $cwd" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine auto -Path $cwd @Rest
+  }
+  "open"  {
+    Write-Host "OmniCode (fusion OpenCode+Qwen Code+DeepSeek) -> $cwd" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine auto -Path $cwd @Rest
+  }
+  "o"     { 
+    Write-Host "OmniCode -> motor OpenCode ($cwd)" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine opencode -Path $cwd @Rest
+  }
+  "q"     { 
+    Write-Host "OmniCode -> motor Qwen Code ($cwd)" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine qwen-code -Path $cwd @Rest
+  }
   "doctor" { node "$root\core\src\doctor.mjs" @Rest }
   "route" { node "$root\core\src\router.mjs" @Rest }
   "test"  { node "$root\tests\smoke.mjs" @Rest }
@@ -28,6 +40,8 @@ switch ($Command) {
   }
   default {
     # if user passed a path or flags, treat as start
-    & "$root\scripts\omnicode.ps1" -Engine auto -Path $Command @Rest
+    $p = if (Test-Path $Command) { (Resolve-Path $Command).Path } else { $cwd }
+    Write-Host "OmniCode (fusion OpenCode+Qwen Code+DeepSeek) -> $p" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine auto -Path $p @Rest
   }
 }
