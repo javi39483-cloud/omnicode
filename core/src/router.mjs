@@ -10,8 +10,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = process.cwd();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..', '..');
 const profilesPath = path.join(root, '.omnicode', 'model-profiles.yaml');
 
 function parseSimpleYaml(text) {

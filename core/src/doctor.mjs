@@ -2,8 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const root = process.cwd();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..', '..');
 const has = (p) => fs.existsSync(path.join(root, p));
 const which = (cmd) => { try { execSync(process.platform === 'win32' ? `where ${cmd}` : `which ${cmd}`, {stdio:'ignore'}); return true; } catch { return false; } };
 const env = (n) => Boolean(process.env[n]);
