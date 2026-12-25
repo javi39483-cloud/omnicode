@@ -24,3 +24,5 @@ Thumbs.db
 # upstream clones (grandes, se sincronizan con scripts/sync-upstreams.ps1)
 upstreams/opencode/
 upstreams/qwen-code/
+
+.omnicode/history.json

@@ -44,8 +44,10 @@ assert.ok(Array.isArray(manifest.shared.decisions) && manifest.shared.decisions.
 // TUI menú (headless): estructura y estado
 const menu = JSON.parse(run('node core/src/menu.mjs --headless'));
 assert.equal(menu.ok, true);
-assert.ok(menu.menus.main.includes('launch'));
-assert.ok(menu.menus.engine.includes('opencode') && menu.menus.engine.includes('claude') && menu.menus.engine.includes('qwen'));
+assert.ok(menu.menus.main.includes('sync'));
+assert.ok(menu.menus.main.includes('engine:opencode') && menu.menus.main.includes('engine:claude') && menu.menus.main.includes('engine:qwen'));
+assert.equal(menu.execution, 'in-environment-headless');
+assert.ok(menu.engines.opencode.includes('run') && menu.engines.claude.includes('-p'));
 assert.ok(menu.status.engines && menu.status.engines.opencode_cli);
 assert.ok(menu.status.profile);
 

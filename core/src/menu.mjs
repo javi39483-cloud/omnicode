@@ -59,6 +59,13 @@ const WORKFLOWS = {
 };
 const ENGINES = ['auto', 'opencode', 'claude', 'qwen'];
 
+const HISTORY_FILE = path.join(root, '.omnicode', 'history.json');
+function loadHistory() {
+  try { const raw = fs.readFileSync(HISTORY_FILE, 'utf8').replace(/^\uFEFF/, ''); const j = JSON.parse(raw); return Array.isArray(j) ? j.slice(-20) : []; } catch { return []; }
+}
+function saveHistory() {
+  try { fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true }); fs.writeFileSync(HISTORY_FILE, JSON.stringify(state.history.slice(-20), null, 2)); } catch {}
+}
 const state = {
   doctor: doctorSnapshot(),
   profile: currentProfile(),
@@ -72,7 +79,7 @@ const state = {
   response: [],      // líneas de la última respuesta (panel central)
   responseMeta: '',  // p.ej. "opencode · 12.4s · exit 0"
   log: ['Bienvenida OmniCode. Escribe abajo: un motor, un comando, o tu tarea.'],
-  history: [],       // acciones completadas (persisten, no se pierden)
+  history: loadHistory(), // acciones completadas (persisten en disco)
 };
 const pushLog = (x) => {
   const arr = Array.isArray(x) ? x : [String(x)];
@@ -82,6 +89,7 @@ const pushHistory = (action, result) => {
   const t = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   state.history.push({ t, action, result });
   if (state.history.length > 20) state.history.shift();
+  saveHistory();
 };
 const resetResponse = () => { state.response = []; state.responseMeta = ''; };
 
@@ -442,8 +450,6 @@ if (preview) {
     '```',
   ];
   state.responseMeta = 'opencode · 8.2s · exit 0 · ejemplo';
-  state.history.push({ t: '14:32', action: 'Sincronizando pack', result: '27 archivos copiados' });
-  state.history.push({ t: '14:35', action: 'opencode: arregla el TODO', result: 'exit 0' });
 }
 if (!isTTY) { render(); process.exit(0); }
 
