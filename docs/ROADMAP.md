@@ -12,8 +12,8 @@
 - [x] Skills base: test-runner, git-commit, pr-review, migrate, unified-debug, unified-review
 - [x] Doctor (`npm run doctor`) + smoke tests (`npm test`)
 - [x] Guía MCP (`docs/MCP.md`)
+- [x] MCP base conectado en `opencode.json` (filesystem + git, safe defaults)
 - [ ] Probar agentes en un proyecto real (usar `./scripts/omnicode.ps1`)
-- [ ] Conectar MCP según necesidad (git/filesystem/web/db)
 - [ ] Ajustar routing con métricas reales de costo/calidad
 
 ## Fase 2 — Paridad “Qwen Code style”
