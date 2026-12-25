@@ -1,7 +1,9 @@
 # OmniCode model routing (best-of)
 # Objetivo: elegir el modelo correcto por tarea (calidad/costo/latencia).
 
-default: balanced
+# Bajo consumo por defecto: todo rutea a modelos locales (Ollama) o baratos.
+# Cambia a "balanced" o "max_quality" solo cuando necesites maxima calidad.
+default: local_ollama
 
 profiles:
   balanced:

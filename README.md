@@ -62,6 +62,24 @@ npm test                          # smoke tests
 
 **Local (sin API keys):** perfil `local_ollama` en `.omnicode/model-profiles.yaml` (detectado: `qwen3.5:4b`, `gemma4:12b`).
 
+## Bajo consumo por defecto
+
+El perfil por defecto es `local_ollama`: todo rutea a modelos **locales de Ollama** (sin costo por token de API).
+
+```powershell
+omni                      # abre motor en la carpeta actual (auto: OpenCode/Claude/Qwen)
+omni o | omni c | omni q  # forzar motor
+omni route                # ver qué modelo recomienda por tarea (usa local_ollama por defecto)
+omni doctor               # chequeo
+omni test                 # smoke tests
+```
+
+Para cambiar el perfil edita `default:` en `.omnicode/model-profiles.yaml`:
+- `local_ollama` → modelos locales, consumo ~0 en API (default)
+- `low_cost` → APIs baratas (DeepSeek chat, Qwen fast)
+- `balanced` → mezcla calidad/costo
+- `max_quality` → modelos fuertes (más caro, solo para plan/review complejo)
+
 ## Filosofía de fusión
 
 | Fuente | Lo que se tomó | Cómo se aplica aquí |
