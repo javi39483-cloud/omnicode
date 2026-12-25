@@ -43,7 +43,9 @@ function main() {
       skills: listSkills('skills'),
       commands: listMarkdown('commands'),
       instructions: ['AGENTS.md', 'CLAUDE.md'].filter(p => fs.existsSync(path.join(root,p))),
-      routing: '.omnicode/model-profiles.yaml'
+      routing: '.omnicode/model-profiles.yaml',
+      memory: listMarkdown('memory'),
+      decisions: listMarkdown('decisions')
     }
   };
 

@@ -16,6 +16,7 @@
     "load": "node ./core/src/loader.mjs --out core/manifest.json",
     "doctor": "node ./core/src/doctor.mjs",
     "test": "node ./tests/smoke.mjs",
+    "headless:review": "powershell -ExecutionPolicy Bypass -File ./scripts/ci/headless-review.ps1",
     "bootstrap": "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1",
     "start": "powershell -ExecutionPolicy Bypass -File ./scripts/omnicode.ps1",
     "sync:upstreams": "powershell -ExecutionPolicy Bypass -File ./scripts/sync-upstreams.ps1"

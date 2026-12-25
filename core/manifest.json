@@ -80,6 +80,18 @@
       "AGENTS.md",
       "CLAUDE.md"
     ],
-    "routing": ".omnicode/model-profiles.yaml"
+    "routing": ".omnicode/model-profiles.yaml",
+    "memory": [
+      {
+        "name": "project",
+        "path": "memory/project.md"
+      }
+    ],
+    "decisions": [
+      {
+        "name": "0001-fusion-strategy",
+        "path": "decisions/0001-fusion-strategy.md"
+      }
+    ]
   }
 }

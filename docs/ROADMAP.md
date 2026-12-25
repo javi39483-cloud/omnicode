@@ -17,10 +17,10 @@
 - [ ] Ajustar routing con métricas reales de costo/calidad
 
 ## Fase 2 — Paridad “Qwen Code style”
-- [ ] Modo headless (scripts CI)
-- [ ] Daemon + Web UI
+- [x] Base headless (script CI: `scripts/ci/headless-review.ps1`)
+- [x] Memoria de proyecto persistente (`memory/`) + decisiones (`decisions/`)
+- [ ] Daemon + Web UI (vía `qwen serve` / adapter)
 - [ ] SDK TS/Python mínimo
-- [ ] Memoria de proyecto persistente
 
 ## Fase 3 — “Increíble”
 - [ ] Arena (misma tarea, N modelos, elegir ganador)

@@ -33,5 +33,7 @@ assert.equal(manifest.engines.opencode.detected, true);
 assert.equal(manifest.engines.qwen_code.detected, true);
 assert.ok(fs.existsSync('.opencode/commands/plan.md'));
 assert.ok(fs.existsSync('adapters/qwen-code/commands/review.md'));
+assert.ok(Array.isArray(manifest.shared.memory) && manifest.shared.memory.length >= 1);
+assert.ok(Array.isArray(manifest.shared.decisions) && manifest.shared.decisions.length >= 1);
 
 console.log('SMOKE OK', { router: route.recommendation, counts: loader.counts });
