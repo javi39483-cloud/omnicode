@@ -77,17 +77,26 @@
         "-y",
         "@modelcontextprotocol/server-filesystem",
         "."
-      ]
+      ],
+      "enabled": true
     },
     "git": {
       "type": "local",
       "command": [
         "npx",
         "-y",
-        "@modelcontextprotocol/server-git",
-        "--repository",
-        "."
-      ]
+        "@modelcontextprotocol/server-git"
+      ],
+      "enabled": true
+    },
+    "memory": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "enabled": true
     }
   },
   "_omnicode": {

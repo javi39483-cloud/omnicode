@@ -2,8 +2,14 @@
 
 OmniCode usa MCP a través del motor elegido.
 
+## Claude Code (`.mcp.json`) — compatible
+El repo incluye `.mcp.json` (formato Claude Code) con:
+- `filesystem` (`@modelcontextprotocol/server-filesystem`)
+- `git` (`@modelcontextprotocol/server-git`)
+- `memory` (`@modelcontextprotocol/server-memory`)
+
 ## OpenCode (`opencode.json`)
-Agregar servidores en `mcp`:
+Misma config en formato OpenCode (`type: local`, `command`). Ya está conectada.
 
 ```json
 {
