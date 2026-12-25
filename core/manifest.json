@@ -34,6 +34,22 @@
     ],
     "skills": [
       {
+        "name": "git-commit",
+        "path": "skills/git-commit/SKILL.md"
+      },
+      {
+        "name": "migrate",
+        "path": "skills/migrate/SKILL.md"
+      },
+      {
+        "name": "pr-review",
+        "path": "skills/pr-review/SKILL.md"
+      },
+      {
+        "name": "test-runner",
+        "path": "skills/test-runner/SKILL.md"
+      },
+      {
         "name": "unified-debug",
         "path": "skills/unified-debug/SKILL.md"
       },

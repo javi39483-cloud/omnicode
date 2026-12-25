@@ -48,17 +48,19 @@ omnicode/
 ```powershell
 cd "C:\Users\Compras Publicas\omnicode"
 ./scripts/bootstrap.ps1
+npm run doctor                    # estado de motores/keys/upstreams
+npm test                          # smoke tests
+./scripts/omnicode.ps1            # auto: OpenCode o Qwen Code
 
-# Lanza el motor unificado (auto-detecta OpenCode o Qwen Code)
-./scripts/omnicode.ps1
-
-# O forzar motor:
+# Forzar motor:
 ./scripts/omnicode.ps1 -Engine opencode
 ./scripts/omnicode.ps1 -Engine qwen-code
 
-# (Opcional) traer ambos upstreams para trabajar la fusión a nivel código:
+# Upstreams (referencia para porting):
 ./scripts/sync-upstreams.ps1
 ```
+
+**Local (sin API keys):** perfil `local_ollama` en `.omnicode/model-profiles.yaml` (detectado: `qwen3.5:4b`, `gemma4:12b`).
 
 ## Filosofía de fusión
 

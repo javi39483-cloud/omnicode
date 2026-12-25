@@ -8,10 +8,13 @@
 - [x] Mapa de fusión
 
 ## Fase 1 — Usable en el día a día
-- [ ] Probar agentes en un proyecto real
-- [ ] Añadir skills de: test-runner, git-commit, pr-review, migrate
-- [ ] Conectar MCP (git, filesystem, web, db según necesidad)
-- [ ] Ajustar perfiles de modelo con métricas de costo/calidad
+- [x] Perfiles de modelo listos (balanced/max_quality/low_cost/local_ollama)
+- [x] Skills base: test-runner, git-commit, pr-review, migrate, unified-debug, unified-review
+- [x] Doctor (`npm run doctor`) + smoke tests (`npm test`)
+- [x] Guía MCP (`docs/MCP.md`)
+- [ ] Probar agentes en un proyecto real (usar `./scripts/omnicode.ps1`)
+- [ ] Conectar MCP según necesidad (git/filesystem/web/db)
+- [ ] Ajustar routing con métricas reales de costo/calidad
 
 ## Fase 2 — Paridad “Qwen Code style”
 - [ ] Modo headless (scripts CI)

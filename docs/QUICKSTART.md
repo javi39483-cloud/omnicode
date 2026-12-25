@@ -1,11 +1,15 @@
 # Quickstart
 
-## 1) Abrir con OpenCode
+## 1) Abrir con OpenCode / Qwen Code (unificado)
 ```powershell
 cd "C:\Users\Compras Publicas\omnicode"
 ./scripts/bootstrap.ps1
-opencode .
+npm run doctor      # verifica motores/upstreams/keys
+npm test            # smoke tests
+./scripts/omnicode.ps1   # auto: OpenCode o Qwen Code
 ```
+
+Local sin API keys (Ollama detectado): usa perfil `local_ollama` en `.omnicode/model-profiles.yaml` (modelos `qwen3.5:4b` / `gemma4:12b`).
 
 ## 2) Elegir modo
 - **plan**: analiza y diseña (no edita). Úsalo para entender y decidir.

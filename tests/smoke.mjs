@@ -26,7 +26,7 @@ const loader = JSON.parse(run('node core/src/loader.mjs --out core/manifest.json
 assert.equal(loader.ok, true);
 assert.ok(loader.counts.agents >= 2);
 assert.ok(loader.counts.workflows >= 2);
-assert.ok(loader.counts.skills >= 2);
+assert.ok(loader.counts.skills >= 6);
 assert.ok(loader.counts.commands >= 4);
 const manifest = JSON.parse(fs.readFileSync('core/manifest.json', 'utf8'));
 assert.equal(manifest.engines.opencode.detected, true);
