@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * OmniCode TUI — pantalla estilo OpenCode (logo ASCII + caja de input abajo).
- * TODO corre dentro de este entorno: los motores se ejecutan en modo
- * headless (opencode run / claude -p / qwen one-shot) y su salida aparece
- * en el panel de Actividad. No se sale nunca al TUI de cada motor.
+ * OmniCode TUI — pantalla estilo OpenCode (logo ASCII + panel de RESPUESTA
+ * + caja de input abajo). TODO corre dentro de este entorno: los motores se
+ * ejecutan en modo headless (opencode run / claude -p / qwen one-shot) y su
+ * respuesta se muestra en el panel central, como en OpenCode. No se sale
+ * nunca al TUI de cada motor.
  *
- * Render: centrado al ancho real de la terminal y refresco suave
- * (re-scribe desde la última línea, sin clear brutal).
+ * Render: centrado al ancho real de la terminal, altura dinámica según
+ * rows(), y refresco suave (re-scribe desde la última línea, sin clear).
  *
  * Uso:
  *   node core/src/menu.mjs              # interactivo (TTY)
- *   node core/src/menu.mjs --preview    # vista estática
+ *   node core/src/menu.mjs --preview    # vista estática (con respuesta de ejemplo)
  *   node core/src/menu.mjs --headless   # JSON (tests)
  *
  * Abajo puedes escribir:
@@ -68,9 +69,10 @@ const state = {
   running: false,
   runTask: '',
   runStartedAt: 0,
-  runLines: [],
+  response: [],      // líneas de la última respuesta (panel central)
+  responseMeta: '',  // p.ej. "opencode · 12.4s · exit 0"
   log: ['Bienvenida OmniCode. Escribe abajo: un motor, un comando, o tu tarea.'],
-  history: [], // acciones completadas (persisten, no se pierden)
+  history: [],       // acciones completadas (persisten, no se pierden)
 };
 const pushLog = (x) => {
   const arr = Array.isArray(x) ? x : [String(x)];
@@ -81,6 +83,7 @@ const pushHistory = (action, result) => {
   state.history.push({ t, action, result });
   if (state.history.length > 20) state.history.shift();
 };
+const resetResponse = () => { state.response = []; state.responseMeta = ''; };
 
 // ---------- panel de comandos (ctrl+p) ----------
 const COMMANDS = [
@@ -119,52 +122,96 @@ function logoLines() {
 
 // ---------- helpers de render ----------
 const plain = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '');
-const fit = (s, n) => { const p = plain(s); return p.length > n ? p.slice(0, Math.max(0, n - 1)) + '…' : s; };
 const cols = () => (process.stdout.columns || 80);
+const rows = () => process.stdout.rows || 30;
 const centerIn = (s) => {
   const w = cols();
   const len = plain(s).length;
   return ' '.repeat(Math.max(0, Math.floor((w - len) / 2))) + s;
 };
+// clip: corta a w caracteres visible SIN romper secuencias ANSI (evita wrap del terminal)
+function clip(s, w = cols() - 1) {
+  let out = '', count = 0, i = 0;
+  const str = String(s);
+  while (i < str.length && count < w) {
+    if (str[i] === '\x1b') {
+      const m = str.slice(i).match(/^\x1b\[[0-9;]*m/);
+      if (m) { out += m[0]; i += m[0].length; continue; }
+    }
+    out += str[i]; count++; i++;
+  }
+  if (i < str.length) out += (out.includes('\x1b') ? T.r : '') + '…';
+  return out;
+}
+const fit = (s, n) => { const p = plain(s); return p.length > n ? p.slice(0, Math.max(0, n - 1)) + '…' : s; };
 
 const T = isTTY
   ? { c: '\x1b[36m', b: '\x1b[34m', y: '\x1b[33m', w: '\x1b[1;37m', gray: '\x1b[38;5;245m', r: '\x1b[0m', d: '\x1b[2m', g: '\x1b[32m' }
   : { c:'', b:'', y:'', w:'', gray:'', r:'', d:'', g:'' };
 const SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
+// estilo ligero de markdown para la respuesta (encabezados, listas, tablas, código)
+function styleLine(l) {
+  if (/^#{1,6}\s/.test(l)) return `${T.c}${T.w}${l}${T.r}`;
+  if (/^\s*[-*]\s/.test(l)) return l.replace(/^(\s*)([-*])/, `$1${T.g}$2${T.r}`);
+  if (/^\s*\d+\.\s/.test(l)) return l.replace(/^(\s*)(\d+\.)/, `$1${T.y}$2${T.r}`);
+  if (/^\s*\|/.test(l)) return `${T.d}${l}${T.r}`;
+  if (/^\s*>/.test(l)) return `${T.y}${l}${T.r}`;
+  if (/^```/.test(l)) return `${T.gray}${l}${T.r}`;
+  return l;
+}
+
 // ---------- construcción de líneas ----------
-function activityBlock() {
-  const w = cols();
-  const inner = Math.max(30, Math.min(72, w - 8));
-  const head = centerIn(`${T.d}── Actividad ──────────────────────────────${T.r}`);
+function blockPad() {
+  const w = Math.max(44, Math.min(78, cols() - 6));
+  return { w, pad: ' '.repeat(Math.max(0, Math.floor((cols() - w) / 2))) };
+}
+function bline(pad, s) { return pad + clip(s, Math.max(20, cols() - pad.length - 1)); }
+function responseBlock(budget) {
+  const { pad } = blockPad();
+  const head = (txt) => bline(pad, `${T.d}── ${txt} ${'─'.repeat(10)}${T.r}`);
   const lines = [];
   if (state.running) {
     const spin = SPIN[Math.floor(Date.now() / 120) % SPIN.length];
     const secs = Math.round((Date.now() - state.runStartedAt) / 1000);
-    lines.push(centerIn(`  ${T.y}${spin}${T.r} ${T.w}${fit(state.runTask, 46)}${T.r} ${T.d}· ${secs}s${T.r}`));
-    for (const l of state.runLines.slice(-4)) lines.push(centerIn(`  ${T.d}${fit(l, inner - 4)}${T.r}`));
-    if (!state.runLines.length) lines.push(centerIn(`  ${T.d}esperando salida…${T.r}`));
+    lines.push(head(`${T.y}${spin}${T.r} ${T.w}${fit(state.runTask, 44)}${T.r} ${T.d}· ${secs}s${T.r}`));
+    const room = budget - 1;
+    const show = state.response.slice(-Math.max(1, room));
+    if (state.response.length > show.length) lines.push(bline(pad, `  ${T.d}… +${state.response.length - show.length} líneas anteriores${T.r}`));
+    if (!show.length) lines.push(bline(pad, `  ${T.d}esperando salida…${T.r}`));
+    for (const l of show) lines.push(bline(pad, '  ' + styleLine(l)));
+  } else if (state.response.length) {
+    lines.push(head(`${T.c}Respuesta${T.r} ${T.d}· ${state.responseMeta || 'listo'}${T.r}`));
+    const room = budget - 1;
+    const show = state.response.slice(-Math.max(1, room));
+    if (state.response.length > show.length) lines.push(bline(pad, `  ${T.d}… +${state.response.length - show.length} líneas anteriores${T.r}`));
+    for (const l of show) lines.push(bline(pad, '  ' + styleLine(l)));
   } else {
-    for (const l of state.log.slice(-3)) lines.push(centerIn(`  ${T.d}${fit(l, inner - 4)}${T.r}`));
+    lines.push(head('Actividad'));
+    for (const l of state.log.slice(-Math.max(1, budget - 1))) lines.push(bline(pad, `  ${T.d}${l}${T.r}`));
   }
-  // Historial persistente (últimas 6 acciones completadas)
-  if (state.history.length) {
-    lines.push(centerIn(`  ${T.c} Historial${T.r} ${T.d}· lo que ya se hizo${T.r}`));
-    for (const h of state.history.slice(-6)) {
-      const ok = /exit 0|✓|ok/i.test(h.result || '');
-      const mark = ok ? `${T.g}✓${T.r}` : `${T.y}·${T.r}`;
-      lines.push(centerIn(`  ${T.d}${h.t}${T.r} ${mark} ${fit(h.action, 34)} ${T.d}→ ${fit(h.result || '', 22)}${T.r}`));
-    }
+  return lines;
+}
+function historyBlock(maxN) {
+  if (!state.history.length) return [];
+  const { pad } = blockPad();
+  const out = [bline(pad, `  ${T.c}Historial${T.r} ${T.d}· lo que ya se hizo${T.r}`)];
+  for (const h of state.history.slice(-maxN)) {
+    const ok = /exit 0|✓|ok/i.test(h.result || '');
+    const mark = ok ? `${T.g}✓${T.r}` : `${T.y}·${T.r}`;
+    out.push(bline(pad, `  ${T.d}${h.t}${T.r} ${mark} ${fit(h.action, 30)} ${T.d}→ ${fit(h.result || '', 20)}${T.r}`));
   }
-  // Qué podemos hacer (sugerencias contextuales)
-  if (!state.running) {
-    const next = state.history.length
-      ? 'Siguiente: escribe una tarea, un comando (sync/plan/build/review/doctor/test), o shift+tab para cambiar motor'
-      : 'Puedes: escribir una tarea libre · sync · plan · build · review · doctor · test · perfil <nombre>';
-    lines.push(centerIn(`  ${T.c} Siguiente${T.r} ${T.d}· qué podemos hacer${T.r}`));
-    lines.push(centerIn(`  ${T.d}${fit(next, inner - 4)}${T.r}`));
-  }
-  return [head, ...lines];
+  return out;
+}
+function nextBlock() {
+  const { pad } = blockPad();
+  const next = state.history.length
+    ? 'Siguiente: escribe una tarea · sync/plan/build/review/doctor/test · shift+tab cambia motor'
+    : 'Puedes: tarea libre · sync · plan · build · review · doctor · test · perfil <nombre>';
+  return [
+    bline(pad, `  ${T.c}Siguiente${T.r} ${T.d}· qué podemos hacer${T.r}`),
+    bline(pad, `  ${T.d}${next}${T.r}`),
+  ];
 }
 function inputBox() {
   const w = cols();
@@ -175,8 +222,7 @@ function inputBox() {
   const l1raw = empty ? `${T.d}${placeholder}${T.r}` : `${T.c}▸${T.r} ${state.buffer}${T.c}▌${T.r}`;
   const stRaw = `${T.b}Menú${T.r} · ${state.profile} · ${T.w}${state.engine}${T.r}`;
   const padTo = (s, n) => s + ' '.repeat(Math.max(0, n - plain(s).length));
-  const half = Math.max(0, Math.floor((w - boxW) / 2));
-  const pad = ' '.repeat(half);
+  const pad = ' '.repeat(Math.max(0, Math.floor((w - boxW) / 2)));
   return [
     pad + `${T.d}┌${'─'.repeat(inner)}┐${T.r}`,
     pad + `${T.b}│${T.r}${padTo(l1raw, inner)}${T.b}│${T.r}`,
@@ -193,38 +239,44 @@ function paletteBlock() {
   });
   return out;
 }
-function hintLine() {
-  return centerIn(`  ${T.d}shift+tab motor · ctrl+p comandos · enter ejecutar · esc cancelar/salir${T.r}`);
-}
+const hintLine = () => centerIn(`  ${T.d}shift+tab motor · ctrl+p comandos · enter ejecutar · esc cancelar/salir${T.r}`);
 
 // ---------- render suave (sin clear brutal) ----------
 let renderedLines = 0;
-function render() {
+function buildView() {
   const logo = logoLines();
-  const view = [
+  const top = [
     '',
     ...logo.map((l, i) => centerIn((i < 4 ? T.gray : T.w) + l + T.r)),
     '',
     centerIn(`${T.d}fusión OpenCode + Claude + Qwen · todo corre dentro de OmniCode${T.r}`),
     '',
-    ...activityBlock(),
+  ];
+  const hasResp = state.response.length > 0 || state.running;
+  const bottom = [
+    '',
+    ...historyBlock(hasResp ? 3 : 6),
+    ...nextBlock(),
     '',
     ...paletteBlock(),
     ...inputBox(),
     hintLine(),
     '',
   ];
-  const text = view.join('\n') + '\n';
+  const budget = Math.max(5, rows() - top.length - bottom.length - 1);
+  return [...top, ...responseBlock(budget), ...bottom];
+}
+function render() {
+  const view = buildView();
   const count = view.length;
-  if (!isTTY) { process.stdout.write(text); renderedLines = count; return; }
+  if (!isTTY) { process.stdout.write(view.join('\n') + '\n'); renderedLines = count; return; }
   if (renderedLines > 0 && count > 0) {
-    // suave: subir al inicio de la pantalla previa y reescribir línea a línea
     process.stdout.write(`\x1b[${renderedLines}F`);
-    for (let i = 0; i < renderedLines; i++) process.stdout.write('\r\x1b[K' + (view[i] ?? '') + (i < renderedLines - 1 ? '\n' : ''));
-    if (count > renderedLines) process.stdout.write('\n' + view.slice(renderedLines).join('\n') + '\n');
+    for (let i = 0; i < renderedLines; i++) process.stdout.write('\r\x1b[K' + clip(view[i] ?? '') + (i < renderedLines - 1 ? '\n' : ''));
+    if (count > renderedLines) process.stdout.write('\n' + view.slice(renderedLines).map(clip).join('\n') + '\n');
     if (count < renderedLines) process.stdout.write(`\x1b[${renderedLines - count}E`);
   } else {
-    process.stdout.write(text);
+    process.stdout.write(view.map(clip).join('\n') + '\n');
   }
   renderedLines = count;
 }
@@ -245,14 +297,17 @@ function killTree(child) {
   else child.kill('SIGTERM');
 }
 let currentChild = null;
-function runStream(cmd, args, label) {
+function runStream(cmd, args, meta) {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, {
+      cwd, shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, FORCE_COLOR: '1', TERM: 'xterm-256color' },
+    });
     currentChild = child;
     state.running = true;
-    state.runTask = label;
+    state.runTask = meta;
     state.runStartedAt = Date.now();
-    state.runLines = [];
+    resetResponse();
     render();
     let buf = '';
     const onChunk = (d) => {
@@ -261,18 +316,20 @@ function runStream(cmd, args, label) {
       while ((i = buf.search(/[\r\n]/)) !== -1) {
         const line = buf.slice(0, i);
         buf = buf.slice(i + 1);
-        if (line.trim()) { state.runLines.push(plain(line).trim()); render(); }
+        if (line.trim()) { state.response.push(line.replace(/\r/g, '').trimEnd()); if (state.response.length > 600) state.response.shift(); render(); }
       }
     };
     const finish = (code) => {
-      if (buf.trim()) state.runLines.push(plain(buf).trim());
+      if (buf.trim()) state.response.push(buf.replace(/\r/g, '').trim());
       state.running = false;
-      pushLog([`fin · ${label} · exit ${code ?? '?'} · sigues en OmniCode`]);
+      const secs = ((Date.now() - state.runStartedAt) / 1000).toFixed(1);
+      state.responseMeta = `${meta.split(':')[0]} · ${secs}s · exit ${code ?? '?'}`;
+      pushHistory(meta, `exit ${code ?? '?'}`);
       resolve(code ?? 0);
     };
     child.stdout.on('data', onChunk);
     child.stderr.on('data', onChunk);
-    child.on('error', (e) => { pushLog(['No se pudo lanzar: ' + e.message]); state.running = false; currentChild = null; resolve(1); });
+    child.on('error', (e) => { state.response.push('No se pudo lanzar: ' + e.message); state.running = false; currentChild = null; resolve(1); });
     child.on('exit', (code) => { currentChild = null; finish(code); });
   });
 }
@@ -284,8 +341,7 @@ async function runEnginePrompt(prompt) {
   if (bin === 'claude' && state.doctor && !state.doctor.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY) {
     pushLog(['AVISO Claude sin sesión: pedirá /login (una vez) o exporta ANTHROPIC_API_KEY.']);
   }
-  const code = await runStream(bin, engineArgs(bin, prompt), `${bin}: ${fit(prompt, 42)}`);
-  pushHistory(`${bin}: ${fit(prompt, 30)}`, `exit ${code}`);
+  await runStream(bin, engineArgs(bin, prompt), `${bin}: ${fit(prompt, 42)}`);
   state.doctor = doctorSnapshot();
 }
 function setProfile(name) {
@@ -299,10 +355,15 @@ function setProfile(name) {
 function runCapture(cmd, args, label) {
   pushLog([`${label}…`]);
   render();
+  const t0 = Date.now();
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120000, shell: process.platform === 'win32', maxBuffer: 1024 * 512 });
   const out = ((r.stdout || '') + (r.stderr || '')).trim().split(/\r?\n/).filter(Boolean);
   if (r.status !== 0 && !out.length) out.push(`error (exit ${r.status})`);
-  pushLog(out.slice(-5));
+  const secs = ((Date.now() - t0) / 1000).toFixed(1);
+  resetResponse();
+  state.response = out.slice(-600);
+  state.responseMeta = `${label} · ${secs}s · exit ${r.status ?? '?'}`;
+  pushLog(out.slice(-3));
   pushHistory(label, r.status === 0 ? (out[0] || 'ok').slice(0, 40) : `exit ${r.status}`);
 }
 async function runCommand(id) {
@@ -352,7 +413,7 @@ async function submit() {
 if (headless) {
   console.log(JSON.stringify({
     ok: true, tui: 'omnicode-menu', layout: 'opencode-welcome', execution: 'in-environment-headless',
-    render: { centered: true, smooth: true, activity: 'spinner+elapsed+history+suggestions', historyPersistent: true },
+    render: { centered: true, smooth: true, responsePanel: true, dynamicHeight: true, markdownStyle: true, historyPersistent: true },
     engines: { opencode: 'opencode run <msg>', claude: 'claude -p <msg>', qwen: 'qwen <msg>' },
     menus: { main: COMMANDS.map((c) => c.id), engine: ENGINES, profile: Object.keys(PROFILE_NOTE) },
     footerGroups: ['input', 'comandos', 'motor'],
@@ -361,6 +422,28 @@ if (headless) {
     note: 'Interactivo: node core/src/menu.mjs (TTY). Preview: --preview',
   }, null, 2));
   process.exit(0);
+}
+if (preview) {
+  if (!process.stdout.rows || process.stdout.rows < 40) process.stdout.rows = 44;
+  // respuesta de ejemplo para ver el panel (solo preview)
+  state.response = [
+    '# Qué cambió',
+    '',
+    '| Problema | Solución |',
+    '| --- | --- |',
+    '| Salía a la esquina | Centrado real al ancho de la terminal |',
+    '| Refresco abrupto | Suave: reescribe línea a línea, sin clear |',
+    '| Se pierde lo anterior | Historial persistente con hora y resultado |',
+    '',
+    '- **Panel de respuesta** estilo OpenCode con meta (motor · tiempo · exit)',
+    '- Altura dinámica según la terminal (`rows()`)',
+    '```',
+    'node core/src/menu.mjs --preview',
+    '```',
+  ];
+  state.responseMeta = 'opencode · 8.2s · exit 0 · ejemplo';
+  state.history.push({ t: '14:32', action: 'Sincronizando pack', result: '27 archivos copiados' });
+  state.history.push({ t: '14:35', action: 'opencode: arregla el TODO', result: 'exit 0' });
 }
 if (!isTTY) { render(); process.exit(0); }
 
