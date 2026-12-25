@@ -1,6 +1,6 @@
 # OmniCode launcher: unifica OpenCode + Qwen Code bajo una sola entrada
 param(
-  [ValidateSet("auto","opencode","qwen-code")]
+  [ValidateSet("auto","opencode","qwen-code","claude")]
   [string]$Engine = "auto",
   [string]$Path = ".",
   [switch]$PrintOnly
@@ -15,6 +15,7 @@ function Has-Cmd($name) { $null -ne (Get-Command $name -ErrorAction SilentlyCont
 $chosen = $Engine
 if ($Engine -eq "auto") {
   if (Has-Cmd "opencode") { $chosen = "opencode" }
+  elseif (Has-Cmd "claude") { $chosen = "claude" }
   elseif (Has-Cmd "qwen") { $chosen = "qwen-code" }
   else { $chosen = "none" }
 }
@@ -41,7 +42,16 @@ if ($chosen -eq "qwen-code") {
   exit $LASTEXITCODE
 }
 
-Write-Host "No se encontró 'opencode' ni 'qwen' en PATH." -ForegroundColor Yellow
+if ($chosen -eq "claude") {
+  $cmd = "claude"
+  if ($PrintOnly) { Write-Output $cmd; exit 0 }
+  Write-Host "Lanzando Claude Code (runtime compat)..." -ForegroundColor Green
+  Set-Location $Path
+  & claude
+  exit $LASTEXITCODE
+}
+
+Write-Host "No se encontró 'opencode', 'claude' ni 'qwen' en PATH." -ForegroundColor Yellow
 Write-Host "Instala uno de estos (recomendado OpenCode):" -ForegroundColor Yellow
 Write-Host "  OpenCode:  irm https://opencode.ai/install | iex  (o ver README de OpenCode)" 
 Write-Host "  Qwen Code: curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash"

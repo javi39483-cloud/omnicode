@@ -25,14 +25,23 @@ switch ($Command) {
     Write-Host "OmniCode -> motor Qwen Code ($cwd)" -ForegroundColor Cyan
     & "$root\scripts\omnicode.ps1" -Engine qwen-code -Path $cwd @Rest
   }
+  "c"     {
+    Write-Host "OmniCode -> motor Claude Code ($cwd)" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine claude -Path $cwd @Rest
+  }
+  "claude" {
+    Write-Host "OmniCode -> motor Claude Code ($cwd)" -ForegroundColor Cyan
+    & "$root\scripts\omnicode.ps1" -Engine claude -Path $cwd @Rest
+  }
   "doctor" { node "$root\core\src\doctor.mjs" @Rest }
   "route" { node "$root\core\src\router.mjs" @Rest }
   "test"  { node "$root\tests\smoke.mjs" @Rest }
   "bridge" { node "$root\core\src\bridge.mjs" @Rest }
   "help"  {
     Write-Host "omni [comando]"
-    Write-Host "  omni            -> abre OmniCode (auto: OpenCode/Qwen)"
+    Write-Host "  omni            -> abre OmniCode (auto: OpenCode/Claude/Qwen)"
     Write-Host "  omni o          -> fuerza OpenCode"
+    Write-Host "  omni c          -> fuerza Claude Code"
     Write-Host "  omni q          -> fuerza Qwen Code"
     Write-Host "  omni doctor     -> chequeo"
     Write-Host "  omni route --task coding_deep --profile local_ollama"

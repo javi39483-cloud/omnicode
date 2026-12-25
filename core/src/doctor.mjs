@@ -15,6 +15,7 @@ const report = {
   ok: true,
   engines: {
     opencode_cli: which('opencode'),
+    claude_cli: which('claude'),
     qwen_cli: which('qwen')
   },
   tools: {
