@@ -76,6 +76,7 @@ const state = {
   running: false,
   runTask: '',
   runStartedAt: 0,
+  lastOutAt: 0,
   response: [],      // líneas de la última respuesta (panel central)
   responseMeta: '',  // p.ej. "opencode · 12.4s · exit 0"
   log: ['Bienvenida OmniCode. Escribe abajo: un motor, un comando, o tu tarea.'],
@@ -182,12 +183,14 @@ function responseBlock(budget) {
   if (state.running) {
     const spin = SPIN[Math.floor(Date.now() / 120) % SPIN.length];
     const secs = Math.round((Date.now() - state.runStartedAt) / 1000);
-    lines.push(head(`${T.y}${spin}${T.r} ${T.w}${fit(state.runTask, 44)}${T.r} ${T.d}· ${secs}s${T.r}`));
-    const room = budget - 1;
+    const since = state.lastOutAt ? Math.round((Date.now() - state.lastOutAt) / 1000) : secs;
+    lines.push(head(`${T.y}${spin}${T.r} ${T.w}${fit(state.runTask, 44)}${T.r} ${T.d}· ${secs}s · ${state.response.length} líneas${T.r}`));
+    const room = budget - 2;
     const show = state.response.slice(-Math.max(1, room));
     if (state.response.length > show.length) lines.push(bline(pad, `  ${T.d}… +${state.response.length - show.length} líneas anteriores${T.r}`));
-    if (!show.length) lines.push(bline(pad, `  ${T.d}esperando salida…${T.r}`));
+    if (!show.length) lines.push(bline(pad, `  ${T.d}esperando salida… (el motor está trabajando)${T.r}`));
     for (const l of show) lines.push(bline(pad, '  ' + styleLine(l)));
+    lines.push(bline(pad, `  ${T.d}última salida hace ${since}s · Esc cancela${T.r}`));
   } else if (state.response.length) {
     lines.push(head(`${T.c}Respuesta${T.r} ${T.d}· ${state.responseMeta || 'listo'}${T.r}`));
     const room = budget - 1;
@@ -315,6 +318,7 @@ function runStream(cmd, args, meta) {
     state.running = true;
     state.runTask = meta;
     state.runStartedAt = Date.now();
+    state.lastOutAt = Date.now();
     resetResponse();
     render();
     let buf = '';
@@ -324,7 +328,8 @@ function runStream(cmd, args, meta) {
       while ((i = buf.search(/[\r\n]/)) !== -1) {
         const line = buf.slice(0, i);
         buf = buf.slice(i + 1);
-        if (line.trim()) { state.response.push(line.replace(/\r/g, '').trimEnd()); if (state.response.length > 600) state.response.shift(); render(); }
+        const clean = line.replace(/\r/g, '').trimEnd();
+        if (clean.trim()) { state.response.push(clean); state.lastOutAt = Date.now(); if (state.response.length > 600) state.response.shift(); render(); }
       }
     };
     const finish = (code) => {
