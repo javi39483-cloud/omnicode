@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -9,6 +9,17 @@ const root = path.resolve(__dirname, '..', '..');
 const has = (p) => fs.existsSync(path.join(root, p));
 const which = (cmd) => { try { execSync(process.platform === 'win32' ? `where ${cmd}` : `which ${cmd}`, {stdio:'ignore'}); return true; } catch { return false; } };
 const env = (n) => Boolean(process.env[n]);
+const claudeAuth = () => {
+  if (env('ANTHROPIC_API_KEY')) return { loggedIn: true, via: 'ANTHROPIC_API_KEY' };
+  try {
+    // claude puede salir con código != 0 cuando no hay sesión: leemos igual
+    const r = spawnSync('claude', ['auth', 'status'], { encoding: 'utf8', timeout: 8000 });
+    const out = (r.stdout || '') + (r.stderr || '');
+    const m = out.match(/\{[\s\S]*\}/);
+    if (m) { const j = JSON.parse(m[0]); return { loggedIn: Boolean(j.loggedIn), via: j.authMethod || 'none' }; }
+  } catch {}
+  return { loggedIn: false, via: 'unknown' };
+};
 
 const report = {
   name: 'omnicode-doctor',
@@ -18,6 +29,7 @@ const report = {
     claude_cli: which('claude'),
     qwen_cli: which('qwen')
   },
+  claude_auth: claudeAuth(),
   tools: {
     node: which('node'),
     git: which('git')
@@ -48,13 +60,18 @@ const report = {
 };
 
 const problems = [];
+const warnings = [];
 if (!report.tools.node) problems.push('Node.js no encontrado');
 if (!report.tools.git) problems.push('git no encontrado');
 if (!report.engines.opencode_cli && !report.engines.qwen_cli) problems.push('No hay motor instalado (opencode/qwen)');
 if (!report.upstreams.opencode || !report.upstreams.qwen_code) problems.push('Faltan upstreams (ejecuta npm run sync:upstreams)');
 if (!Object.values(report.keys).some(Boolean)) problems.push('No se detectaron API keys (puedes usar Ollama local)');
 if (!report.artifacts.manifest) problems.push('Falta manifest (ejecuta npm run load)');
+if (report.engines.claude_cli && !report.claude_auth.loggedIn) {
+  warnings.push('Claude Code sin sesión: ejecuta "claude" y /login, o exporta ANTHROPIC_API_KEY (no bloquea omni)');
+}
 
+report.warnings = warnings;
 report.problems = problems;
 report.ok = problems.length === 0;
 console.log(JSON.stringify(report, null, 2));

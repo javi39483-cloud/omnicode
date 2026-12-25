@@ -50,14 +50,16 @@ cd "C:\Users\Compras Publicas\omnicode"
 ./scripts/bootstrap.ps1
 npm run doctor                    # estado de motores/keys/upstreams
 npm test                          # smoke tests
-./scripts/omnicode.ps1            # auto: OpenCode o Qwen Code
+omni                              # MENÚ interactivo (elegir motor + panel de estado)
+```
 
-# Forzar motor:
-./scripts/omnicode.ps1 -Engine opencode
-./scripts/omnicode.ps1 -Engine qwen-code
+**Menú OmniCode (`omni`):** al abrir muestra un panel de estado (motores, auth de Claude, perfil de consumo, problemas) y un selector con flechas/números para elegir entre **OpenCode / Claude Code / Qwen Code**, además de sync, route, doctor, tests y cambio de perfil — sin salir de la terminal.
 
-# Upstreams (referencia para porting):
-./scripts/sync-upstreams.ps1
+```powershell
+omni o | omni c | omni q         # motor directo, sin menú
+omni switch o|c|q                # sincroniza el proyecto y abre ese motor
+omni sync [dir]                  # lleva el pack al proyecto actual
+# Upstreams (referencia para porting): ./scripts/sync-upstreams.ps1
 ```
 
 **Local (sin API keys):** perfil `local_ollama` en `.omnicode/model-profiles.yaml` (detectado: `qwen3.5:4b`, `gemma4:12b`).
@@ -67,10 +69,11 @@ npm test                          # smoke tests
 El perfil por defecto es `local_ollama`: todo rutea a modelos **locales de Ollama** (sin costo por token de API).
 
 ```powershell
-omni                      # abre motor en la carpeta actual (auto: OpenCode/Claude/Qwen)
-omni o | omni c | omni q  # forzar motor
+omni                      # menú interactivo (selector de motor + estado)
+omni o | omni c | omni q  # motor directo
 omni route                # ver qué modelo recomienda por tarea (usa local_ollama por defecto)
 omni doctor               # chequeo
+omni sync                 # pack AGENTS/CLAUDE/MCP/commands/skills al proyecto
 omni test                 # smoke tests
 ```
 

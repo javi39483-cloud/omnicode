@@ -41,4 +41,24 @@ assert.ok(fs.existsSync(path.join(root, 'adapters/qwen-code/commands/review.md')
 assert.ok(Array.isArray(manifest.shared.memory) && manifest.shared.memory.length >= 1);
 assert.ok(Array.isArray(manifest.shared.decisions) && manifest.shared.decisions.length >= 1);
 
-console.log('SMOKE OK', { router: route.recommendation, counts: loader.counts });
+// TUI menú (headless): estructura y estado
+const menu = JSON.parse(run('node core/src/menu.mjs --headless'));
+assert.equal(menu.ok, true);
+assert.ok(menu.menus.main.includes('launch'));
+assert.ok(menu.menus.engine.includes('opencode') && menu.menus.engine.includes('claude') && menu.menus.engine.includes('qwen'));
+assert.ok(menu.status.engines && menu.status.engines.opencode_cli);
+assert.ok(menu.status.profile);
+
+// Sync cross-engine: pack completo a un proyecto nuevo, idempotente
+const tmp = fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMP || root, 'omni-sync-'));
+const sync1 = JSON.parse(run(`node core/src/sync.mjs --path "${tmp}" --json`));
+assert.equal(sync1.ok, true);
+assert.ok(sync1.createdCount >= 20);
+for (const f of ['AGENTS.md', 'CLAUDE.md', '.mcp.json', '.claude/commands/plan.md', '.qwen/commands/plan.md', '.claude/skills/unified-review/SKILL.md']) {
+  assert.ok(fs.existsSync(path.join(tmp, f)), 'falta ' + f);
+}
+const sync2 = JSON.parse(run(`node core/src/sync.mjs --path "${tmp}" --json`));
+assert.equal(sync2.createdCount, 0, 'sync debe ser idempotente');
+fs.rmSync(tmp, { recursive: true, force: true });
+
+console.log('SMOKE OK', { router: route.recommendation, counts: loader.counts, tui: menu.tui, synced: sync1.createdCount });
