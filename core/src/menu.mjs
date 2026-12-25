@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * OmniCode TUI — menú de terminal para elegir motor (OpenCode/Claude/Qwen)
- * y administrar OmniCode, estilo "launcher con panel de estado".
+ * OmniCode TUI — estilo OpenCode (split-footer): panel de estado + log arriba,
+ * opciones de PROYECTO y MOTORES en la parte baja.
  *
  * Uso:
  *   node core/src/menu.mjs              # interactivo (TTY)
- *   node core/src/menu.mjs --headless   # imprime estructura+estado en JSON (tests)
+ *   node core/src/menu.mjs --headless   # JSON de estructura+estado (tests)
  *
- * Controles: ↑↓ mover · Enter elegir · números directos · Esc/volver
+ * Controles: ↑↓ mover · Enter ejecutar · 1-9 atajo · o/c/q lanzan motor · Esc
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,270 +19,251 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..', '..');
 const cwd = process.cwd();
 const headless = process.argv.includes('--headless');
-
 const isTTY = process.stdin.isTTY && process.stdout.isTTY;
 
 // ---------- estado ----------
 function doctorSnapshot() {
   try {
-    const r = spawnSync(process.execPath, [path.join(root, 'core', 'src', 'doctor.mjs')], {
-      encoding: 'utf8', timeout: 20000,
-    });
+    const r = spawnSync(process.execPath, [path.join(root, 'core', 'src', 'doctor.mjs')], { encoding: 'utf8', timeout: 20000 });
     return JSON.parse(r.stdout);
   } catch { return null; }
 }
-
 function currentProfile() {
   try {
-    const y = fs.readFileSync(path.join(root, '.omnicode', 'model-profiles.yaml'), 'utf8');
-    const m = y.match(/^default:\s*(\S+)/m);
+    const m = fs.readFileSync(path.join(root, '.omnicode', 'model-profiles.yaml'), 'utf8').match(/^default:\s*(\S+)/m);
     return m ? m[1] : 'balanced';
   } catch { return '?'; }
 }
-
 const PROFILE_NOTE = {
-  local_ollama: '~0 costo (Ollama local)',
-  low_cost: 'barato (DeepSeek/Qwen fast)',
-  balanced: 'mezcla calidad/costo',
-  max_quality: 'caro (máxima calidad)',
+  local_ollama: '~0 costo (Ollama local)', low_cost: 'barato (DeepSeek/Qwen fast)',
+  balanced: 'mezcla calidad/costo', max_quality: 'máxima calidad',
 };
 
-const ENGINES = [
-  { id: 'auto', label: 'Auto (recomendado)', bin: null },
-  { id: 'opencode', label: 'OpenCode', bin: 'opencode' },
-  { id: 'claude', label: 'Claude Code', bin: 'claude' },
-  { id: 'qwen', label: 'Qwen Code', bin: 'qwen' },
+const status = { doctor: doctorSnapshot(), profile: currentProfile(), log: ['Listo. ↑↓ para moverte, Enter para ejecutar.'] };
+const pushLog = (lines) => {
+  const arr = Array.isArray(lines) ? lines : [String(lines)];
+  status.log = [...status.log, ...arr].slice(-12);
+};
+
+// ---------- items del footer (proyecto + motores) ----------
+const ITEMS = [
+  { id: 'sync', group: 'Proyecto', label: 'Sincronizar pack', hint: 'AGENTS/CLAUDE/MCP/commands/skills' },
+  { id: 'plan', group: 'Proyecto', label: 'Plan (flujo)', hint: 'alcance y pasos' },
+  { id: 'build', group: 'Proyecto', label: 'Build (flujo)', hint: 'implementar' },
+  { id: 'review', group: 'Proyecto', label: 'Review (flujo)', hint: 'revisar cambios' },
+  { id: 'doctor', group: 'Proyecto', label: 'Doctor / estado', hint: '' },
+  { id: 'test', group: 'Proyecto', label: 'Tests (smoke)', hint: '' },
+  { id: 'route', group: 'Proyecto', label: 'Modelo por tarea', hint: '' },
+  { id: 'profile', group: 'Proyecto', label: 'Perfil de consumo', hint: '' },
+  { id: 'launch', group: 'Motores', label: 'Auto', hint: 'recomendado' },
+  { id: 'launch_opencode', group: 'Motores', label: 'OpenCode', hint: '[o]' },
+  { id: 'launch_claude', group: 'Motores', label: 'Claude Code', hint: '[c]' },
+  { id: 'launch_qwen', group: 'Motores', label: 'Qwen Code', hint: '[q]' },
+  { id: 'help', group: 'Omni', label: 'Ayuda', hint: '' },
+  { id: 'exit', group: 'Salir', label: 'Salir', hint: 'Esc' },
 ];
+const PROFILE_OPTS = ['local_ollama', 'low_cost', 'balanced', 'max_quality'];
+const WORKFLOWS = {
+  plan: 'Sigue el flujo OmniCode de PLAN (workflows/plan-build-review.md): entiende el alcance, lista archivos y riesgos, y propone pasos antes de tocar codigo.',
+  build: 'Sigue el flujo OmniCode de BUILD (workflows/plan-build-review.md): implementa en pasos pequenos y verifica con el test mas estrecho.',
+  review: 'Sigue el flujo OmniCode de REVIEW (workflows/plan-build-review.md): revisa los cambios recientes en busca de bugs, regresiones y tests faltantes.',
+};
 
-const MAIN_ITEMS = [
-  { id: 'launch', label: 'Abrir motor', hint: 'selector OpenCode/Claude/Qwen' },
-  { id: 'sync', label: 'Sincronizar proyecto', hint: 'AGENTS/CLAUDE/MCP/commands/skills' },
-  { id: 'route', label: 'Ver modelo por tarea (route)', hint: '' },
-  { id: 'doctor', label: 'Doctor / estado', hint: '' },
-  { id: 'test', label: 'Tests (smoke)', hint: '' },
-  { id: 'profile', label: 'Cambiar perfil de consumo', hint: 'costo de API' },
-  { id: 'help', label: 'Ayuda', hint: '' },
-  { id: 'exit', label: 'Salir', hint: '' },
-];
-
-const status = { doctor: doctorSnapshot(), profile: currentProfile() };
-
-// ---------- render ----------
-const C = isTTY ? { g: '\x1b[32m', c: '\x1b[36m', y: '\x1b[33m', d: '\x1b[2m', b: '\x1b[1m', r: '\x1b[0m', dim: '\x1b[2m' } : { g:'', c:'', y:'', d:'', b:'', r:'', dim:'' };
-const W = 58;
-const line = (s = '') => '│' + ' '.repeat(0) + s.padEnd(W - 2) + '│';
+// ---------- render (estilo OpenCode: contenido arriba, footer abajo) ----------
+const T = isTTY ? { g: '\x1b[32m', c: '\x1b[36m', y: '\x1b[33m', r: '\x1b[0m', d: '\x1b[2m', b: '\x1b[1m', dim: '\x1b[2m' } : { g:'', c:'', y:'', r:'', d:'', b:'', dim:'' };
+const W = 62;
+const pad = (s) => { const plain = String(s).replace(/\x1b\[[0-9;]*m/g, ''); return s + ' '.repeat(Math.max(0, W - 3 - plain.length)); };
+const row = (s = '') => '│ ' + pad(s) + '│';
 const top = '┌' + '─'.repeat(W - 2) + '┐';
 const bot = '└' + '─'.repeat(W - 2) + '┘';
+const sep = '├' + '─'.repeat(W - 2) + '┤';
 
-function statusLines() {
+function statusBlock() {
   const d = status.doctor;
-  const engines = d ? [
-    `OpenCode ${d.engines.opencode_cli ? '✓' : '✗'}`,
-    `Claude ${d.engines.claude_cli ? (d.claude_auth?.loggedIn ? '✓' : '✓(sin sesión)') : '✗'}`,
-    `Qwen ${d.engines.qwen_cli ? '✓' : '✗'}`,
-  ].join('  ·  ') : 'no disponible';
-  const probs = d ? (d.problems?.length ? d.problems.length + ' problema(s)' : 'ninguno') : '?';
+  const eng = d ? `OpenCode ${d.engines.opencode_cli ? '✓' : '✗'} · Claude ${d.engines.claude_cli ? (d.claude_auth?.loggedIn ? '✓' : '✓(sin sesión)') : '✗'} · Qwen ${d.engines.qwen_cli ? '✓' : '✗'}` : 'no disponible';
+  const probs = d ? (d.problems?.length ? `${d.problems.length} problema(s)` : 'sin problemas') : '?';
   return [
-    line(`${C.c}Motores${C.r}  ${engines}`),
-    line(`${C.c}Perfil${C.r}   ${status.profile} (${PROFILE_NOTE[status.profile] || 'custom'})`),
-    line(`${C.c}Proyecto${C.r} ${cwd.length > 40 ? '…' + cwd.slice(-39) : cwd}`),
-    line(`${C.c}Estado${C.r}  ${probs}${d?.warnings?.length ? C.y + ' · ' + d.warnings.length + ' aviso(s)' + C.r : ''}`),
+    row(`${T.c}Motores${T.r}  ${eng}`),
+    row(`${T.c}Perfil${T.r}   ${status.profile} (${PROFILE_NOTE[status.profile] || 'custom'})`),
+    row(`${T.c}Proyecto${T.r} ${cwd.length > 40 ? '…' + cwd.slice(-39) : cwd}`),
+    row(`${T.c}Estado${T.r}  ${probs}${d?.warnings?.length ? T.y + ` · ${d.warnings.length} aviso(s)` + T.r : ''}`),
   ];
 }
 
-function header(title) {
-  return [
-    top,
-    line(`${C.b}${C.c}◈ OmniCode${C.r} · fusión OpenCode + Claude + Qwen`),
-    line(`${C.dim}${title}${C.r}`),
-    '├' + '─'.repeat(W - 2) + '┤',
-    ...statusLines(),
-    '├' + '─'.repeat(W - 2) + '┤',
-  ];
-}
-
-function menuView(items, sel, footer) {
-  const rows = items.map((it, i) => {
-    const mark = i === sel ? `${C.c}▸ ${C.r}` : '  ';
-    const num = `${C.dim}${(i + 1) % 10}${C.r} `;
-    const hint = it.hint ? `${C.dim} ${it.hint}${C.r}` : '';
-    return line(`${mark}${num}${it.label}${hint}`);
+function logBlock() {
+  const head = row(`${T.d}── Actividad ──────────────────────────────${T.r}`);
+  const lines = status.log.slice(-6).map((l) => {
+    const plain = String(l).replace(/\x1b\[[0-9;]*m/g, '');
+    const short = plain.length > 50 ? plain.slice(0, 49) + '…' : plain;
+    return row(`${T.d} ${short}${T.r}`);
   });
-  return [
-    ...header(footer || '↑↓ mover · Enter elegir · números directos · Esc/volver'),
-    ...rows,
-    bot,
-  ].join('\n');
+  return [head, ...lines];
 }
 
-function clear() { if (isTTY) process.stdout.write('\x1b[2J\x1b[H'); }
-
-// ---------- acciones ----------
-function runChild(cmd, args) {
-  return new Promise((resolve) => {
-    process.stdin.setRawMode?.(false);
-    process.stdout.write('\x1b[2J\x1b[H');
-    const child = spawn(cmd, args, { stdio: 'inherit', cwd, shell: process.platform === 'win32' });
-    child.on('exit', (code) => { process.stdin.setRawMode?.(true); setTimeout(() => resolve(code ?? 0), 150); });
-    child.on('error', (e) => { console.error('No se pudo lanzar: ' + e.message); process.stdin.setRawMode?.(true); setTimeout(() => resolve(1), 500); });
-  });
-}
-
-async function launchEngine(id) {
-  let bin = id;
-  if (id === 'auto') {
-    const d = status.doctor;
-    bin = d?.engines?.opencode_cli ? 'opencode' : d?.engines?.claude_cli ? 'claude' : d?.engines?.qwen_cli ? 'qwen' : null;
-    if (!bin) { console.error('No hay motor instalado.'); await pause(); return; }
-  }
-  if (bin === 'claude' && status.doctor && !status.doctor.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY) {
-    console.log(`${C.y}Aviso:${C.r} Claude Code sin sesión. Se abrirá y pedirá /login (una vez).`);
-    console.log(`${C.dim}Alternativas: claude -> /login, o exporta ANTHROPIC_API_KEY${C.r}`);
-  }
-  console.log(`${C.c}OmniCode -> ${bin}${C.r} ${C.dim}(${cwd})${C.r}`);
-  await runChild(bin, []);
-}
-
-function setProfile(name) {
-  const p = path.join(root, '.omnicode', 'model-profiles.yaml');
-  let y = fs.readFileSync(p, 'utf8');
-  y = y.replace(/^default:\s*\S+.*$/m, `default: ${name}`);
-  fs.writeFileSync(p, y);
-  status.profile = name;
-}
-
-async function pause(msg = '  Pulsa cualquier tecla para volver al menú…') {
-  if (!isTTY) return;
-  process.stdin.setRawMode?.(true);
-  process.stdout.write('\n' + C.dim + msg + C.r + '\n');
-  await new Promise((res) => {
-    const h = () => { process.stdin.off('keypress', h); res(); };
-    readline.emitKeypressEvents(process.stdin);
-    process.stdin.once('keypress', h);
-    process.stdin.resume();
-  });
-}
-
-// ---------- menús ----------
 let stack = [{ name: 'main', sel: 0 }];
 const top2 = () => stack[stack.length - 1];
 
-function render() {
+function footerView() {
   const cur = top2();
-  clear();
-  if (cur.name === 'main') process.stdout.write(menuView(MAIN_ITEMS, cur.sel));
-  else if (cur.name === 'engine') {
-    const items = ENGINES.map((e) => ({ id: e.id, label: e.label, hint: e.id === 'auto' ? '(detectado)' : '' }));
-    items.push({ id: 'back', label: 'Volver', hint: '' });
-    process.stdout.write(menuView(items, cur.sel, 'Elige el motor · Esc/volver'));
-  } else if (cur.name === 'profile') {
-    const items = ['local_ollama', 'low_cost', 'balanced', 'max_quality'].map((p) => ({
-      id: p, label: p + (p === status.profile ? '  (actual)' : ''), hint: PROFILE_NOTE[p],
-    }));
-    items.push({ id: 'back', label: 'Volver', hint: '' });
-    process.stdout.write(menuView(items, cur.sel, 'Perfil de consumo · aplica a omni route'));
+  const out = [sep, row(`${T.b} Parte baja${T.r} ${T.d}· opciones del menú${T.r}`)];
+  if (cur.name === 'profile') {
+    out.push(row(`${T.c} Perfil de consumo${T.r}`));
+    PROFILE_OPTS.forEach((p, i) => {
+      const on = i === cur.sel;
+      out.push(row(`${on ? T.c + '▸' + T.r : ' '} ${i + 1} ${p}${p === status.profile ? ' (actual)' : ''}  ${T.d}${PROFILE_NOTE[p]}${T.r}`));
+    });
+    out.push(row(`${cur.sel === PROFILE_OPTS.length ? T.c + '▸' + T.r : ' '} V ${T.d}Volver (Esc)${T.r}`));
+    return out;
   }
+  let n = 0;
+  let lastGroup = '';
+  for (const it of ITEMS) {
+    if (it.group !== lastGroup) { out.push(row(`${T.c} ${it.group}${T.r} ${T.d}${'─'.repeat(Math.max(0, 30 - it.group.length))}${T.r}`)); lastGroup = it.group; }
+    const i = ITEMS.indexOf(it);
+    const on = i === cur.sel;
+    const num = n < 9 ? `${n + 1}` : '·';
+    n++;
+    out.push(row(`${on ? T.c + '▸' + T.r : ' '} ${T.d}${num}${T.r} ${it.label}${it.hint ? T.d + '  ' + it.hint + T.r : ''}`));
+  }
+  out.push(row(`${T.d}↑↓ mover · Enter · 1-9 · o/c/q · Esc${T.r}`));
+  return out;
+}
+
+function render() {
+  if (isTTY) process.stdout.write('\x1b[2J\x1b[H');
+  const view = [
+    top,
+    row(`${T.b}${T.c}◆ OmniCode${T.r} ${T.d}· fusión OpenCode + Claude + Qwen${T.r}`),
+    row(`${T.d}v1 · perfil ${status.profile}${T.r}`),
+    sep,
+    ...statusBlock(),
+    ...logBlock(),
+    ...footerView(),
+    bot,
+  ].join('\n');
+  process.stdout.write(view + '\n');
+}
+
+// ---------- ejecución ----------
+function runCapture(cmd, args) {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120000, shell: process.platform === 'win32', maxBuffer: 1024 * 512 });
+  const out = ((r.stdout || '') + (r.stderr || '')).trim().split(/\r?\n/).filter(Boolean);
+  if (r.status !== 0 && !out.length) out.push(`error (exit ${r.status})`);
+  pushLog(out.slice(-6));
+}
+function runInteractive(cmd, args) {
+  process.stdin.setRawMode?.(false);
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { stdio: 'inherit', cwd, shell: process.platform === 'win32' });
+    const done = () => { process.stdin.setRawMode?.(true); setTimeout(resolve, 150); };
+    child.on('exit', done);
+    child.on('error', (e) => { pushLog(['No se pudo lanzar: ' + e.message]); done(); });
+  });
+}
+function resolveEngine(id) {
+  if (id === 'launch_opencode') return 'opencode';
+  if (id === 'launch_claude') return 'claude';
+  if (id === 'launch_qwen') return 'qwen';
+  const d = status.doctor;
+  return d?.engines?.opencode_cli ? 'opencode' : d?.engines?.claude_cli ? 'claude' : d?.engines?.qwen_cli ? 'qwen' : null;
+}
+async function launchEngine(id) {
+  const bin = resolveEngine(id);
+  if (!bin) { pushLog(['No hay motor instalado (opencode/claude/qwen).']); return; }
+  if (bin === 'claude' && status.doctor && !status.doctor.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY) {
+    pushLog(['AVISO Claude sin sesión: pedirá /login una vez (o exporta ANTHROPIC_API_KEY).']);
+  }
+  pushLog([`Abriendo ${bin} en ${cwd}…`]);
+  await runInteractive(bin, []);
+  status.doctor = doctorSnapshot();
+  status.profile = currentProfile();
+}
+function setProfile(name) {
+  const p = path.join(root, '.omnicode', 'model-profiles.yaml');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/^default:\s*\S+.*$/m, `default: ${name}`));
+  status.profile = name;
+  pushLog([`Perfil de consumo -> ${name}`]);
 }
 
 async function activateInner(id) {
   const cur = top2();
   if (id === 'back') { stack.pop(); render(); return; }
-  if (cur.name === 'main') {
-    if (id === 'launch') { stack.push({ name: 'engine', sel: 0 }); render(); return; }
-    if (id === 'profile') { stack.push({ name: 'profile', sel: 0 }); render(); return; }
-    if (id === 'exit') { shutdown(0); return; }
-    const map = {
-      sync: [path.join(root, 'core', 'src', 'sync.mjs'), ['--path', cwd]],
-      route: [path.join(root, 'core', 'src', 'router.mjs'), []],
-      doctor: [path.join(root, 'core', 'src', 'doctor.mjs'), []],
-      test: [path.join(root, 'tests', 'smoke.mjs'), []],
-    };
-    if (map[id]) {
-      await runChild(process.execPath, map[id]);
-      await pause();
-      status.doctor = doctorSnapshot();
-      status.profile = currentProfile();
-      render();
-    }
-    if (id === 'help') {
-      console.log('\n  omni            -> este menú');
-      console.log('  omni o|c|q      -> motor directo (sin menú)');
-      console.log('  omni sync [dir] -> lleva el pack al proyecto');
-      console.log('  omni switch o|c|q -> sync + motor');
-      console.log('  omni doctor / route / test\n');
-      await pause();
-      render();
-    }
-    return;
-  }
-  if (cur.name === 'engine') {
-    if (id === 'back') { stack.pop(); render(); return; }
-    await launchEngine(id);
-    status.doctor = doctorSnapshot();
-    render();
-    return;
-  }
   if (cur.name === 'profile') {
-    setProfile(id);
-    await pause(`  Perfil cambiado a: ${id}`);
-    stack.pop();
-    render();
+    setProfile(id); stack.pop(); render(); return;
+  }
+  switch (id) {
+    case 'exit': process.stdout.write('\x1b[2J\x1b[H'); process.exit(0); break;
+    case 'profile': stack.push({ name: 'profile', sel: 0 }); render(); break;
+    case 'sync': runCapture(process.execPath, [path.join(root, 'core', 'src', 'sync.mjs'), '--path', cwd]); render(); break;
+    case 'doctor': runCapture(process.execPath, [path.join(root, 'core', 'src', 'doctor.mjs')]); render(); break;
+    case 'test': runCapture(process.execPath, [path.join(root, 'tests', 'smoke.mjs')]); render(); break;
+    case 'route': runCapture(process.execPath, [path.join(root, 'core', 'src', 'router.mjs'), '--task', 'coding_deep']); render(); break;
+    case 'plan': case 'build': case 'review': {
+      const bin = resolveEngine('launch') || 'opencode';
+      pushLog([`${id}: lanzando ${bin} con el flujo…`]);
+      render();
+      await runInteractive(bin, [WORKFLOWS[id]]);
+      status.doctor = doctorSnapshot();
+      render();
+      break;
+    }
+    case 'help':
+      pushLog(['omni=menú · omni o|c|q=directo · omni switch o|c|q=sync+motor · omni sync=pack al proyecto']);
+      render(); break;
+    default:
+      if (id.startsWith('launch')) { await launchEngine(id); render(); }
   }
 }
-
-function shutdown(code) {
-  process.stdout.write('\x1b[2J\x1b[H');
-  process.exit(code);
-}
-
-// ---------- input ----------
 let busy = false;
 async function activate(id) {
   if (busy) return;
   busy = true;
   try { await activateInner(id); }
-  catch (e) { console.error('Error: ' + (e?.message || e)); await pause('  Pulsa una tecla para continuar…'); }
+  catch (e) { pushLog(['Error: ' + (e?.message || e)]); render(); }
   busy = false;
 }
 
+// ---------- input ----------
 if (headless || !isTTY) {
-  const out = {
-    ok: true,
-    tui: 'omnicode-menu',
-    menus: { main: MAIN_ITEMS.map((i) => i.id), engine: ENGINES.map((e) => e.id), profile: ['local_ollama', 'low_cost', 'balanced', 'max_quality'] },
+  if (process.argv.includes('--preview')) { render(); process.exit(0); }
+  console.log(JSON.stringify({
+    ok: true, tui: 'omnicode-menu', layout: 'opencode-split-footer',
+    menus: {
+      main: ITEMS.map((i) => i.id),
+      engine: ['auto', 'opencode', 'claude', 'qwen'],
+      profile: PROFILE_OPTS,
+    },
+    footerGroups: ['Proyecto', 'Motores', 'Omni', 'Salir'],
+    workflows: Object.keys(WORKFLOWS),
     status: { profile: status.profile, engines: status.doctor?.engines ?? null, claudeAuth: status.doctor?.claude_auth ?? null, problems: status.doctor?.problems ?? null },
     note: 'Interactivo: node core/src/menu.mjs (TTY).',
-  };
-  console.log(JSON.stringify(out, null, 2));
+  }, null, 2));
   process.exit(0);
 }
 
 readline.emitKeypressEvents(process.stdin);
 process.stdin.setRawMode(true);
 process.stdin.on('keypress', (str, key) => {
-  if (!key) return;
+  if (!key || busy) return;
   const cur = top2();
-  const len = cur.name === 'main' ? MAIN_ITEMS.length : cur.name === 'engine' ? ENGINES.length + 1 : 5;
+  const list = cur.name === 'profile' ? [...PROFILE_OPTS.map((p) => ({ id: p })), { id: 'back' }] : ITEMS;
+  const len = list.length;
   if (key.name === 'up') { cur.sel = (cur.sel - 1 + len) % len; render(); }
   else if (key.name === 'down') { cur.sel = (cur.sel + 1) % len; render(); }
-  else if (key.name === 'return') {
-    const id = cur.name === 'main' ? MAIN_ITEMS[cur.sel].id
-      : cur.name === 'engine' ? (cur.sel < ENGINES.length ? ENGINES[cur.sel].id : 'back')
-      : (cur.sel < 4 ? ['local_ollama', 'low_cost', 'balanced', 'max_quality'][cur.sel] : 'back');
-    activate(id);
-  }
-  else if (key.name === 'escape') { if (stack.length > 1) { stack.pop(); render(); } else shutdown(0); }
-  else if (/^[0-9]$/.test(str)) {
-    const n = str === '0' ? len - 1 : Number(str) - 1;
-    if (n < len) {
-      cur.sel = n;
-      const id = cur.name === 'main' ? MAIN_ITEMS[n].id
-        : cur.name === 'engine' ? (n < ENGINES.length ? ENGINES[n].id : 'back')
-        : (n < 4 ? ['local_ollama', 'low_cost', 'balanced', 'max_quality'][n] : 'back');
-      activate(id);
-    }
+  else if (key.name === 'return') activate(list[cur.sel].id);
+  else if (key.name === 'escape') { if (stack.length > 1) { stack.pop(); render(); } else activate('exit'); }
+  else if (/^[1-9]$/.test(str) && cur.name === 'main') {
+    const i = Number(str) - 1;
+    if (i < ITEMS.length) { cur.sel = i; activate(ITEMS[i].id); }
+  } else if (/^[1-4]$/.test(str) && cur.name === 'profile') {
+    cur.sel = Number(str) - 1; activate(PROFILE_OPTS[cur.sel]);
+  } else if (cur.name === 'main') {
+    const k = String(str).toLowerCase();
+    if (k === 'o') { cur.sel = 9; activate('launch_opencode'); }
+    else if (k === 'c') { cur.sel = 10; activate('launch_claude'); }
+    else if (k === 'q') { cur.sel = 11; activate('launch_qwen'); }
   }
 });
-process.stdin.on('end', () => shutdown(0));
+process.stdin.on('end', () => process.exit(0));
 
 render();
