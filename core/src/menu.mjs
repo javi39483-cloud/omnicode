@@ -70,6 +70,7 @@ const state = {
   doctor: doctorSnapshot(),
   profile: currentProfile(),
   engine: 'auto',
+  activeEngine: 'auto',
   buffer: '',
   palette: false,
   paletteSel: 0,
@@ -227,15 +228,21 @@ function nextBlock() {
     bline(pad, `  ${T.d}${next}${T.r}`),
   ];
 }
+function activeModelLabel() {
+  // muestra el motor/modelo en uso (informativo, abajo)
+  const e = state.activeEngine || state.engine || 'auto';
+  return e;
+}
 function inputBox() {
   const w = cols();
-  const boxW = Math.max(44, Math.min(64, w - 6));
+  const boxW = Math.max(48, Math.min(72, w - 6));
   const inner = boxW - 2;
   const placeholder = 'Escribe tu tarea o un comando (sync/plan/build/doctor)…';
   const empty = state.buffer.length === 0;
   const l1raw = empty ? `${T.d}${placeholder}${T.r}` : `${T.c}▸${T.r} ${state.buffer}${T.c}▌${T.r}`;
-  // modo unificado: no mostrar el motor, solo perfil/estado
-  const stRaw = `${T.b}OmniCode${T.r} · ${state.profile} · ${state.running ? 'trabajando' : 'listo'}`;
+  const model = activeModelLabel();
+  const status = state.running ? `${T.y}trabajando con Omni${T.r}` : `${T.g}listo${T.r}`;
+  const stRaw = `${T.b}OmniCode${T.r} · ${status} · ${model} · ${state.profile}`;
   const padTo = (s, n) => s + ' '.repeat(Math.max(0, n - plain(s).length));
   const pad = ' '.repeat(Math.max(0, Math.floor((w - boxW) / 2)));
   return [
@@ -332,6 +339,9 @@ function runStream(cmd, args, meta) {
     state.runStartedAt = Date.now();
     state.lastOutAt = Date.now();
     resetResponse();
+    // guarda motor real para la barra inferior
+    const m = String(meta).split(':')[0].trim();
+    if (m && m !== 'OmniCode') state.activeEngine = m;
     render();
     let buf = '';
     const flushLine = (line, partial=false) => {
@@ -401,6 +411,7 @@ async function runEnginePrompt(prompt) {
     const bin = order[i];
     // saltar claude si no hay sesión ni API key (evitar bloqueo), pero solo si hay alternativa
     if (bin === 'claude' && !state.doctor?.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY && order.length > 1) continue;
+    state.activeEngine = bin;
     lastCode = await runStream(bin, engineArgs(bin, prompt), `OmniCode: ${fit(prompt, 42)}`);
     state.doctor = doctorSnapshot();
     // si terminó bien o el usuario canceló, no cambiar de motor
@@ -408,6 +419,7 @@ async function runEnginePrompt(prompt) {
     // fallo: intentar siguiente motor en silencio (sin notarlo al usuario)
     const next = order[i + 1];
     if (next) {
+      state.activeEngine = next;
       resetResponse();
       continue;
     }
