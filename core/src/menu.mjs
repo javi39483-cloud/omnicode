@@ -159,8 +159,8 @@ function clip(s, w = cols() - 1) {
 const fit = (s, n) => { const p = plain(s); return p.length > n ? p.slice(0, Math.max(0, n - 1)) + '…' : s; };
 
 const T = isTTY
-  ? { c: '\x1b[36m', b: '\x1b[34m', y: '\x1b[33m', w: '\x1b[1;37m', gray: '\x1b[38;5;245m', r: '\x1b[0m', d: '\x1b[2m', g: '\x1b[32m' }
-  : { c:'', b:'', y:'', w:'', gray:'', r:'', d:'', g:'' };
+  ? { c: '\x1b[36m', b: '\x1b[34m', y: '\x1b[33m', w: '\x1b[1;37m', gray: '\x1b[38;5;245m', r: '\x1b[0m', d: '\x1b[2m', g: '\x1b[32m', p: '\x1b[95m' }
+  : { c:'', b:'', y:'', w:'', gray:'', r:'', d:'', g:'', p:'' };
 const SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
 // estilo ligero de markdown para la respuesta (encabezados, listas, tablas, código)
@@ -242,7 +242,7 @@ function inputBox() {
   const l1raw = empty ? `${T.d}${placeholder}${T.r}` : `${T.c}▸${T.r} ${state.buffer}${T.c}▌${T.r}`;
   const model = activeModelLabel();
   const status = state.running ? `${T.y}trabajando con Omni${T.r}` : `${T.g}listo${T.r}`;
-  const stRaw = `${T.b}OmniCode${T.r} · ${status} · ${model} · ${state.profile}`;
+  const stRaw = `${T.p}●${T.r} ${T.b}OmniCode${T.r} · ${status} · ${model} · ${state.profile}`;
   const padTo = (s, n) => s + ' '.repeat(Math.max(0, n - plain(s).length));
   const pad = ' '.repeat(Math.max(0, Math.floor((w - boxW) / 2)));
   return [
@@ -261,7 +261,7 @@ function paletteBlock() {
   });
   return out;
 }
-const hintLine = () => centerIn(`  ${T.d}ctrl+p comandos · enter ejecutar · esc salir · (modo unificado)${T.r}`);
+const hintLine = () => centerIn(`  ${T.d}${T.p}●${T.r}${T.d} OmniCode activo · ctrl+p comandos · enter ejecutar · esc salir${T.r}`);
 
 // ---------- render suave (sin clear brutal) ----------
 let renderedLines = 0;
@@ -271,7 +271,7 @@ function buildView() {
     '',
     ...logo.map((l, i) => centerIn((i < 4 ? T.gray : T.w) + l + T.r)),
     '',
-    centerIn(`${T.c}entorno dedicado OmniCode${T.r} ${T.d}· un solo proyecto, motores por dentro${T.r}`),
+    centerIn(`${T.p}●${T.r} ${T.c}OmniCode${T.r} ${T.d}· entorno dedicado · un solo proyecto, motores por dentro${T.r}`),
     '',
   ];
   const hasResp = state.response.length > 0 || state.running;
