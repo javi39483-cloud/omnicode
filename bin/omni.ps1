@@ -19,6 +19,12 @@ switch ($Command) {
   "menu"  {
     node "$root\core\src\menu.mjs" @Rest
   }
+  "ui"    {
+    & (Join-Path $PSScriptRoot "omni-ui.ps1") @Rest
+  }
+  "env"   {
+    & (Join-Path $PSScriptRoot "omni-ui.ps1") @Rest
+  }
   "o"     { 
     Write-Host "OmniCode -> motor OpenCode ($cwd)" -ForegroundColor Cyan
     & "$root\scripts\omnicode.ps1" -Engine opencode -Path $cwd @Rest
@@ -68,6 +74,7 @@ switch ($Command) {
     Write-Host "  omni route --task coding_deep --profile local_ollama"
     Write-Host "  omni sync [dir] -> lleva AGENTS/CLAUDE/MCP/commands/skills al proyecto"
     Write-Host "  omni switch o|c|q -> sincroniza proyecto y abre ese motor"
+    Write-Host "  omni ui         -> abre OmniCode en ventana dedicada (entorno visual)"
     Write-Host "  omni test       -> smoke tests"
   }
   default {

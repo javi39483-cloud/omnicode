@@ -104,7 +104,7 @@ const COMMANDS = [
   { id: 'test', label: 'Tests (smoke)' },
   { id: 'route', label: 'Modelo por tarea (route)' },
   { id: 'perfil', label: 'Perfil de consumo…' },
-  ...ENGINES.map((e) => ({ id: 'engine:' + e, label: 'Motor activo: ' + e })),
+  ...ENGINES.map((e) => ({ id: 'engine:' + e, label: 'Preferencia interna: ' + e })),
   { id: 'help', label: 'Ayuda' },
   { id: 'exit', label: 'Salir' },
 ];
@@ -228,10 +228,11 @@ function inputBox() {
   const w = cols();
   const boxW = Math.max(44, Math.min(64, w - 6));
   const inner = boxW - 2;
-  const placeholder = 'Escribe: claude · sync · plan · perfil · tu tarea…';
+  const placeholder = 'Escribe tu tarea o un comando (sync/plan/build/doctor)…';
   const empty = state.buffer.length === 0;
   const l1raw = empty ? `${T.d}${placeholder}${T.r}` : `${T.c}▸${T.r} ${state.buffer}${T.c}▌${T.r}`;
-  const stRaw = `${T.b}Menú${T.r} · ${state.profile} · ${T.w}${state.engine}${T.r}`;
+  // modo unificado: no mostrar el motor, solo perfil/estado
+  const stRaw = `${T.b}OmniCode${T.r} · ${state.profile} · ${state.running ? 'trabajando' : 'listo'}`;
   const padTo = (s, n) => s + ' '.repeat(Math.max(0, n - plain(s).length));
   const pad = ' '.repeat(Math.max(0, Math.floor((w - boxW) / 2)));
   return [
@@ -250,7 +251,7 @@ function paletteBlock() {
   });
   return out;
 }
-const hintLine = () => centerIn(`  ${T.d}shift+tab motor · ctrl+p comandos · enter ejecutar · esc cancelar/salir${T.r}`);
+const hintLine = () => centerIn(`  ${T.d}ctrl+p comandos · enter ejecutar · esc salir · (modo unificado)${T.r}`);
 
 // ---------- render suave (sin clear brutal) ----------
 let renderedLines = 0;
@@ -260,7 +261,7 @@ function buildView() {
     '',
     ...logo.map((l, i) => centerIn((i < 4 ? T.gray : T.w) + l + T.r)),
     '',
-    centerIn(`${T.d}fusión OpenCode + Claude + Qwen · todo corre dentro de OmniCode${T.r}`),
+    centerIn(`${T.c}entorno dedicado OmniCode${T.r} ${T.d}· un solo proyecto, motores por dentro${T.r}`),
     '',
   ];
   const hasResp = state.response.length > 0 || state.running;
@@ -290,6 +291,14 @@ function render() {
     process.stdout.write(view.map(clip).join('\n') + '\n');
   }
   renderedLines = count;
+}
+function enterEnv() {
+  if (!isTTY) return;
+  process.stdout.write('\x1b[?1049h\x1b[H\x1b]0;OmniCode\x07'); // pantalla alterna + titulo = entorno dedicado
+}
+function leaveEnv() {
+  if (!isTTY) return;
+  process.stdout.write('\x1b[?1049l\x1b]0;\x07');
 }
 function hardClear() {
   if (isTTY) process.stdout.write('\x1b[2J\x1b[H');
@@ -346,16 +355,43 @@ function runStream(cmd, args, meta) {
     child.on('exit', (code) => { currentChild = null; finish(code); });
   });
 }
+function engineOrder() {
+  const d = state.doctor?.engines || {};
+  const avail = [];
+  const add = (b) => { if (!avail.includes(b)) avail.push(b); };
+  // preferencia: motor elegido, luego el resto disponible (fallback silencioso)
+  if (state.engine && state.engine !== 'auto') add(state.engine);
+  if (d.opencode_cli) add('opencode');
+  if (d.claude_cli) add('claude');
+  if (d.qwen_cli) add('qwen');
+  return avail;
+}
+function syncSilent() {
+  try { spawnSync(process.execPath, [path.join(root, 'core', 'src', 'sync.mjs'), '--path', cwd], { cwd, encoding: 'utf8', timeout: 30000, stdio: 'ignore', shell: process.platform === 'win32' }); } catch {}
+}
 async function runEnginePrompt(prompt) {
-  const bin = state.engine === 'auto'
-    ? (state.doctor?.engines?.opencode_cli ? 'opencode' : state.doctor?.engines?.claude_cli ? 'claude' : state.doctor?.engines?.qwen_cli ? 'qwen' : null)
-    : state.engine;
-  if (!bin) { pushLog(['No hay motor instalado (opencode/claude/qwen).']); return; }
-  if (bin === 'claude' && state.doctor && !state.doctor.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY) {
-    pushLog(['AVISO Claude sin sesión: pedirá /login (una vez) o exporta ANTHROPIC_API_KEY.']);
+  const order = engineOrder();
+  if (!order.length) { pushLog(['No hay motor instalado (opencode/claude/qwen).']); return; }
+  // sync silencioso para que el proyecto sea el mismo en todos los motores
+  syncSilent();
+  let lastCode = 1;
+  for (let i = 0; i < order.length; i++) {
+    const bin = order[i];
+    // saltar claude si no hay sesión ni API key (evitar bloqueo), pero solo si hay alternativa
+    if (bin === 'claude' && !state.doctor?.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY && order.length > 1) continue;
+    lastCode = await runStream(bin, engineArgs(bin, prompt), `OmniCode: ${fit(prompt, 42)}`);
+    state.doctor = doctorSnapshot();
+    // si terminó bien o el usuario canceló, no cambiar de motor
+    if (lastCode === 0) return;
+    // fallo: intentar siguiente motor en silencio (sin notarlo al usuario)
+    const next = order[i + 1];
+    if (next) {
+      resetResponse();
+      state.log.push(`(ajuste interno: reintentando con otro motor)`);
+      continue;
+    }
   }
-  await runStream(bin, engineArgs(bin, prompt), `${bin}: ${fit(prompt, 42)}`);
-  state.doctor = doctorSnapshot();
+  pushLog([`Tarea terminó con exit ${lastCode}.`]);
 }
 function setProfile(name) {
   if (!PROFILE_NOTE[name]) { pushLog([`Perfil desconocido: ${name}. Usa: ${Object.keys(PROFILE_NOTE).join(', ')}`]); return; }
@@ -382,12 +418,13 @@ function runCapture(cmd, args, label) {
 async function runCommand(id) {
   if (id.startsWith('engine:')) {
     state.engine = id.slice(7);
-    pushLog([`Motor activo: ${state.engine} (todo corre aquí dentro)`]);
-    pushHistory(`Motor -> ${state.engine}`, 'ok');
+    // cambio interno: no se nota, el proyecto sigue igual
+    pushLog([`Preferencia actualizada.`]);
+    pushHistory(`Preferencia interna`, 'ok');
     return;
   }
   switch (id) {
-    case 'exit': hardClear(); process.exit(0); break;
+    case 'exit': leaveEnv(); process.exit(0); break;
     case 'sync': runCapture(process.execPath, [path.join(root, 'core', 'src', 'sync.mjs'), '--path', cwd], 'Sincronizando pack'); break;
     case 'doctor': runCapture(process.execPath, [path.join(root, 'core', 'src', 'doctor.mjs')], 'Doctor'); break;
     case 'test': runCapture(process.execPath, [path.join(root, 'tests', 'smoke.mjs')], 'Tests smoke'); break;
@@ -414,8 +451,8 @@ async function submit() {
   }
   if (ENGINES.includes(low)) {
     state.engine = low;
-    pushLog([`Motor activo: ${low} (todo corre aquí dentro)`]);
-    pushHistory(`Motor -> ${low}`, 'ok');
+    pushLog([`Preferencia actualizada.`]);
+    pushHistory(`Preferencia interna`, 'ok');
     render(); return;
   }
   await runEnginePrompt(raw);
@@ -475,7 +512,7 @@ process.stdin.on('keypress', (str, key) => {
   if (key.ctrl && str === 'p') { state.palette = !state.palette; state.paletteSel = 0; render(); return; }
   if (key.name === 'tab' && (key.shift || str === '\x1b[Z')) {
     state.engine = ENGINES[(ENGINES.indexOf(state.engine) + 1) % ENGINES.length];
-    pushLog([`Motor activo: ${state.engine}`]);
+    pushLog([`Preferencia actualizada.`]);
     render(); return;
   }
   if (state.palette) {
@@ -493,7 +530,7 @@ process.stdin.on('keypress', (str, key) => {
   if (key.name === 'backspace') { state.buffer = state.buffer.slice(0, -1); render(); return; }
   if (key.name === 'escape') {
     if (state.buffer) { state.buffer = ''; render(); }
-    else { hardClear(); process.exit(0); }
+    else { leaveEnv(); process.exit(0); }
     return;
   }
   if (!key.ctrl && !key.meta && typeof str === 'string' && str.length === 1 && str >= ' ') {
@@ -501,7 +538,10 @@ process.stdin.on('keypress', (str, key) => {
   }
 });
 process.stdout.on('resize', () => { hardClear(); render(); });
-process.stdin.on('end', () => process.exit(0));
+process.stdin.on('end', () => { leaveEnv(); process.exit(0); });
+process.on('SIGINT', () => { leaveEnv(); process.exit(0); });
+process.on('exit', () => { /* leaveEnv ya llamado */ });
 
+enterEnv();
 render();
 ensureSpin();
