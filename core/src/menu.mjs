@@ -79,9 +79,12 @@ const state = {
   lastOutAt: 0,
   response: [],      // líneas de la última respuesta (panel central)
   responseMeta: '',  // p.ej. "opencode · 12.4s · exit 0"
-  log: ['Bienvenida OmniCode. Escribe abajo: un motor, un comando, o tu tarea.'],
+  log: [],
   history: loadHistory(), // acciones completadas (persisten en disco)
 };
+state.log = state.history.length
+  ? ['Entorno OmniCode listo. Historial cargado (' + state.history.length + ' acciones).']
+  : ['Bienvenida OmniCode. Escribe tu tarea abajo.'];
 const pushLog = (x) => {
   const arr = Array.isArray(x) ? x : [String(x)];
   state.log = [...state.log, ...arr].slice(-8);
@@ -92,7 +95,7 @@ const pushHistory = (action, result) => {
   if (state.history.length > 20) state.history.shift();
   saveHistory();
 };
-const resetResponse = () => { state.response = []; state.responseMeta = ''; };
+const resetResponse = () => { state.response = []; state.response._partial = false; state.responseMeta = ''; };
 
 // ---------- panel de comandos (ctrl+p) ----------
 const COMMANDS = [
@@ -331,21 +334,40 @@ function runStream(cmd, args, meta) {
     resetResponse();
     render();
     let buf = '';
+    const flushLine = (line, partial=false) => {
+      const clean = line.replace(/\r/g, '').trimEnd();
+      if (!clean.trim()) return;
+      state.lastOutAt = Date.now();
+      if (partial) {
+        // actualizar última línea parcial (progreso) sin llenar el historial
+        if (state.response._partial) state.response[state.response.length - 1] = clean;
+        else { state.response.push(clean); state.response._partial = true; }
+      } else {
+        if (state.response._partial) { state.response[state.response.length - 1] = clean; state.response._partial = false; }
+        else state.response.push(clean);
+      }
+      if (state.response.length > 600) state.response.shift();
+      render();
+    };
     const onChunk = (d) => {
       buf += d.toString();
       let i;
       while ((i = buf.search(/[\r\n]/)) !== -1) {
+        const ch = buf[i];
         const line = buf.slice(0, i);
         buf = buf.slice(i + 1);
-        const clean = line.replace(/\r/g, '').trimEnd();
-        if (clean.trim()) { state.response.push(clean); state.lastOutAt = Date.now(); if (state.response.length > 600) state.response.shift(); render(); }
+        if (ch === '\r' && buf[0] === '\n') buf = buf.slice(1); // CRLF
+        flushLine(line, ch === '\r');
       }
+      // mostrar progreso parcial si no llega newline (evita "parece colgado")
+      if (buf.length > 0 && buf.length < 240) flushLine(buf, true);
     };
     const finish = (code) => {
-      if (buf.trim()) state.response.push(buf.replace(/\r/g, '').trim());
+      if (buf.trim()) { const clean = buf.replace(/\r/g,'').trim(); if (state.response._partial) state.response[state.response.length-1]=clean; else state.response.push(clean); }
+      state.response._partial = false;
       state.running = false;
       const secs = ((Date.now() - state.runStartedAt) / 1000).toFixed(1);
-      state.responseMeta = `${meta.split(':')[0]} · ${secs}s · exit ${code ?? '?'}`;
+      state.responseMeta = `OmniCode · ${secs}s · exit ${code ?? '?'}`;
       pushHistory(meta, `exit ${code ?? '?'}`);
       resolve(code ?? 0);
     };
@@ -387,7 +409,6 @@ async function runEnginePrompt(prompt) {
     const next = order[i + 1];
     if (next) {
       resetResponse();
-      state.log.push(`(ajuste interno: reintentando con otro motor)`);
       continue;
     }
   }
