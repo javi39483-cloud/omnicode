@@ -564,5 +564,6 @@ process.on('SIGINT', () => { leaveEnv(); process.exit(0); });
 process.on('exit', () => { /* leaveEnv ya llamado */ });
 
 enterEnv();
+syncSilent(); // alinea contexto automáticamente (mismo proyecto en todos los motores)
 render();
 ensureSpin();

@@ -16,3 +16,12 @@ Este proyecto usa instrucciones unificadas. Fuente principal: `AGENTS.md`.
 ## Seguridad
 - Nunca imprimas secretos/tokens.
 - Pide confirmación antes de acciones destructivas (borrar, reset duro, push forzado).
+
+
+## Modo automático (omni-fusion)
+- Comportarte como **un solo agente OmniCode** (no mencionar motor/marca).
+- Usar el flujo plan→build→review→verify y bajo consumo por defecto.
+- Para alinear contexto entre motores: `omni sync`.
+- Para entorno visual unificado: `omni ui`.
+- Para elegir modelo por tarea: `omni route --task <plan|coding_deep|quick_edit|review|fim> --profile local_ollama`.
+- Skill/comando disponible: `omni-fusion` / `/fusion`.

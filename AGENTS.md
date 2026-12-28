@@ -28,3 +28,12 @@ Construir software con un flujo de agente confiable, seguro y rápido, fusionand
 - No agregar dependencias sin necesidad.
 - Tests primero cuando haya bug/regresión (TDD cuando aplique).
 - Documentar decisiones en `docs/`.
+
+
+## Modo automático (omni-fusion)
+- Comportarte como **un solo agente OmniCode** (no mencionar motor/marca).
+- Usar el flujo plan→build→review→verify y bajo consumo por defecto.
+- Para alinear contexto entre motores: `omni sync`.
+- Para entorno visual unificado: `omni ui`.
+- Para elegir modelo por tarea: `omni route --task <plan|coding_deep|quick_edit|review|fim> --profile local_ollama`.
+- Skill/comando disponible: `omni-fusion` / `/fusion`.
