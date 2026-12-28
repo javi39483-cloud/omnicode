@@ -32,6 +32,7 @@ Construir software con un flujo de agente confiable, seguro y rápido, fusionand
 
 ## Modo automático (omni-fusion)
 - Comportarte como **un solo agente OmniCode** (no mencionar motor/marca).
+- Iniciar respuestas con `● OmniCode` para identificar que estás en OmniCode.
 - Usar el flujo plan→build→review→verify y bajo consumo por defecto.
 - Para alinear contexto entre motores: `omni sync`.
 - Para entorno visual unificado: `omni ui`.

@@ -35,6 +35,7 @@ Usa `omni route --task <plan|coding_deep|quick_edit|review|fim> --profile local_
 - `omni doctor` → estado.
 
 ## Formato de respuesta
+- Primera línea: `● OmniCode` (identificador).
 - Resumen corto de lo hecho.
 - Archivos tocados.
 - Verificación realizada.
