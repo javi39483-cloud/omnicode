@@ -56,7 +56,7 @@ const tmp = fs.mkdtempSync(path.join(process.env.TEMP || process.env.TMP || root
 const sync1 = JSON.parse(run(`node core/src/sync.mjs --path "${tmp}" --json`));
 assert.equal(sync1.ok, true);
 assert.ok(sync1.createdCount >= 20);
-for (const f of ['AGENTS.md', 'CLAUDE.md', '.mcp.json', '.claude/commands/plan.md', '.qwen/commands/plan.md', '.claude/skills/unified-review/SKILL.md']) {
+for (const f of ['AGENTS.md', 'CLAUDE.md', '.mcp.json', '.claude/commands/plan.md', '.qwen/commands/plan.md', '.claude/skills/unified-review/SKILL.md', '.claude/skills/omni-fusion/SKILL.md', '.claude/commands/fusion.md', '.qwen/commands/fusion.md', '.opencode/commands/fusion.md']) {
   assert.ok(fs.existsSync(path.join(tmp, f)), 'falta ' + f);
 }
 const sync2 = JSON.parse(run(`node core/src/sync.mjs --path "${tmp}" --json`));

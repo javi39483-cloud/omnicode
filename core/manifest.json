@@ -42,6 +42,10 @@
         "path": "skills/migrate/SKILL.md"
       },
       {
+        "name": "omni-fusion",
+        "path": "skills/omni-fusion/SKILL.md"
+      },
+      {
         "name": "pr-review",
         "path": "skills/pr-review/SKILL.md"
       },
@@ -66,6 +70,10 @@
       {
         "name": "debug",
         "path": "commands/debug.md"
+      },
+      {
+        "name": "fusion",
+        "path": "commands/fusion.md"
       },
       {
         "name": "plan",
