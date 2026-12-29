@@ -34,6 +34,13 @@ profiles:
     search_summarize: local_fast
     fim_completion: local_fast
 
+  openai_balanced:
+    plan_review: reasoning_strong
+    coding_deep: coding_strong
+    quick_edit: coding_strong
+    search_summarize: fast
+    fim_completion: fim
+
 slots:
   reasoning_strong:
     preferred:
@@ -53,6 +60,8 @@ slots:
         model: qwen3-coder-plus
       - provider: anthropic
         model: claude-sonnet-latest
+      - provider: openai
+        model: gpt-5
   fast:
     preferred:
       - provider: deepseek
@@ -61,6 +70,8 @@ slots:
         model: qwen-code-fast
       - provider: ollama
         model: qwen2.5-coder:7b
+      - provider: openai
+        model: gpt-5
   fim:
     preferred:
       - provider: deepseek
@@ -93,3 +104,8 @@ routing_rules:
     use: coding_strong
   - when: "autocompletado inline / fill-in-the-middle"
     use: fim
+
+auto:
+  fallback_engines: [opencode, qwen, claude]
+  max_seconds_per_task: 600
+  max_engine_attempts: 2

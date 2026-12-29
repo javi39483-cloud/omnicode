@@ -15,11 +15,12 @@
     "bridge:qwen": "node ./core/src/bridge.mjs --target qwen-code",
     "load": "node ./core/src/loader.mjs --out core/manifest.json",
     "doctor": "node ./core/src/doctor.mjs",
-    "test": "node ./tests/smoke.mjs",
+    "test": "node ./tests/smoke.mjs && node ./tests/sync-drift.mjs",
     "headless:review": "powershell -ExecutionPolicy Bypass -File ./scripts/ci/headless-review.ps1",
     "bootstrap": "powershell -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1",
     "start": "powershell -ExecutionPolicy Bypass -File ./scripts/omnicode.ps1",
-    "sync:upstreams": "powershell -ExecutionPolicy Bypass -File ./scripts/sync-upstreams.ps1"
+    "sync:upstreams": "powershell -ExecutionPolicy Bypass -File ./scripts/sync-upstreams.ps1",
+    "claude:preflight": "powershell -ExecutionPolicy Bypass -File ./scripts/claude-preflight.ps1"
   },
   "license": "MIT"
 }
