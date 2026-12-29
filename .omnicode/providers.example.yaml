@@ -26,7 +26,7 @@ providers:
       - claude-sonnet-latest
     notes: "Claude Code style: excelente revisión/razonamiento."
 
-  openai_compatible:
+  openai:
     type: openai-compatible
     base_url: https://api.openai.com/v1
     api_key_env: OPENAI_API_KEY
@@ -34,7 +34,7 @@ providers:
       - gpt-5
     notes: "Slot genérico OpenAI-compatible."
 
-  ollama_local:
+  ollama:
     type: ollama
     base_url: http://localhost:11434
     models:

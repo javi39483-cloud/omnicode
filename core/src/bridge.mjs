@@ -8,6 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,38 +17,51 @@ const readJson = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? def : (process.argv[i+1] ?? true); };
 
 function loadRouterRecommendation(task, profile) {
-  // Reuse router via CLI output would be easy, but keep in-process simple by reading JSON result.
-  // We call the router as a subprocess-less fallback: import not needed; just compute minimal logic here.
-  // For robustness we shell out? No. We'll read the profiles file using the router module by spawning node is overkill.
-  // Minimal: just return the task/profile; actual selection is done by router.mjs.
-  return { task, profile, hint: `run: node core/src/router.mjs --task ${task} --profile ${profile}` };
+  try {
+    const r = spawnSync(process.execPath, [path.join(root, 'core', 'src', 'router.mjs'), '--task', task, '--profile', profile], { encoding: 'utf8', timeout: 15000 });
+    const m = (r.stdout || '').match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+  } catch {}
+  return { task, profile, recommendation: null, available: [] };
 }
+function recsFor(profile) {
+  return {
+    plan_review: loadRouterRecommendation('plan_review', profile),
+    coding_deep: loadRouterRecommendation('coding_deep', profile),
+    quick_edit: loadRouterRecommendation('quick_edit', profile),
+  };
+}
+const withModel = (a, rec) => (rec?.recommendation ? { ...a, model: `${rec.recommendation.provider}/${rec.recommendation.model}` } : a);
 
 function buildOpenCode() {
   const base = readJson('opencode.json');
   const omni = readJson('omnicode.config.json');
+  const recs = recsFor(omni.routing.profile);
   return {
     engine: 'opencode',
     detectedUpstream: fs.existsSync(path.join(root, 'upstreams/opencode/.git')),
     configFile: 'opencode.json',
     merged: {
       ...base,
+      agent: { build: withModel(base.agent.build, recs.coding_deep), plan: withModel(base.agent.plan, recs.plan_review), review: withModel(base.agent.review, recs.plan_review), research: withModel(base.agent.research, recs.quick_edit), debug: withModel(base.agent.debug, recs.coding_deep) },
       _omnicode: {
         unified: true,
         engineRole: 'primary-runtime',
         routing: omni.routing,
+        routingResolved: recs,
         fusion: omni.fusion,
         adapters: ['adapters/opencode/adapter.md'],
         note: 'Usa este config directamente con OpenCode. El routing de modelo se aplica por perfil/agente.'
       }
     },
     run: 'opencode .',
-    routing: loadRouterRecommendation('coding_deep', omni.routing.profile)
+    routing: recs.coding_deep
   };
 }
 
 function buildQwenCode() {
   const omni = readJson('omnicode.config.json');
+  const recs = recsFor(omni.routing.profile);
   return {
     engine: 'qwen-code',
     detectedUpstream: fs.existsSync(path.join(root, 'upstreams/qwen-code/.git')),
@@ -55,12 +69,12 @@ function buildQwenCode() {
     merged: {
       $schema: 'omnicode-qwen-adapter-v1',
       instructions: ['AGENTS.md', 'CLAUDE.md'],
-      modelRouting: omni.routing,
+      modelRouting: { ...omni.routing, resolved: recs },
       fusion: omni.fusion,
       recommendedUsage: {
         terminal: 'qwen',
         web: 'qwen serve --open',
-        headless: 'qwen -p "<task>"'
+        headless: 'qwen "<task>"'
       },
       agentRoles: {
         plan: 'read-only analysis, no edits',
@@ -72,7 +86,7 @@ function buildQwenCode() {
       note: 'Plantilla de adaptación OmniCode para Qwen Code. Ajustar a la versión instalada de Qwen Code.'
     },
     run: 'qwen',
-    routing: loadRouterRecommendation('coding_deep', omni.routing.profile)
+    routing: recs.coding_deep
   };
 }
 

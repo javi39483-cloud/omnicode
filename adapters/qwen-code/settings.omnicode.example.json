@@ -5,8 +5,148 @@
     "CLAUDE.md"
   ],
   "modelRouting": {
-    "profile": "balanced",
-    "config": ".omnicode/model-profiles.yaml"
+    "profile": "local_ollama",
+    "config": ".omnicode/model-profiles.yaml",
+    "resolved": {
+      "plan_review": {
+        "task": "plan_review",
+        "requestedTask": "plan_review",
+        "profile": "local_ollama",
+        "slot": "local_strong",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      },
+      "coding_deep": {
+        "task": "coding_deep",
+        "requestedTask": "coding_deep",
+        "profile": "local_ollama",
+        "slot": "local_strong",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      },
+      "quick_edit": {
+        "task": "quick_edit",
+        "requestedTask": "quick_edit",
+        "profile": "local_ollama",
+        "slot": "local_fast",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      }
+    }
   },
   "fusion": {
     "agent_model": "opencode",
@@ -23,7 +163,7 @@
   "recommendedUsage": {
     "terminal": "qwen",
     "web": "qwen serve --open",
-    "headless": "qwen -p \"<task>\""
+    "headless": "qwen \"<task>\""
   },
   "agentRoles": {
     "plan": "read-only analysis, no edits",

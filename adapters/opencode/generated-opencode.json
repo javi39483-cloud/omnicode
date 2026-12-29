@@ -28,7 +28,8 @@
         "edit": "allow",
         "write": "allow",
         "bash": "ask"
-      }
+      },
+      "model": "ollama/qwen3.5:4b"
     },
     "plan": {
       "description": "Análisis read-only (OpenCode plan): explora y planifica sin modificar.",
@@ -37,7 +38,8 @@
         "edit": "deny",
         "write": "deny",
         "bash": "ask"
-      }
+      },
+      "model": "ollama/qwen3.5:4b"
     },
     "review": {
       "description": "Revisor (estilo Claude Code): busca bugs, regresiones y tests faltantes.",
@@ -46,7 +48,8 @@
         "edit": "deny",
         "write": "deny",
         "bash": "ask"
-      }
+      },
+      "model": "ollama/qwen3.5:4b"
     },
     "research": {
       "description": "Investigador (estilo Qwen/OpenCode): mapea código y verifica docs antes de implementar.",
@@ -57,7 +60,8 @@
         "bash": "ask",
         "webfetch": "allow",
         "websearch": "allow"
-      }
+      },
+      "model": "ollama/qwen3.5:4b"
     },
     "debug": {
       "description": "Depurador sistemático: reproduce, aísla causa raíz, propone fix mínimo.",
@@ -66,7 +70,8 @@
         "edit": "ask",
         "write": "ask",
         "bash": "ask"
-      }
+      },
+      "model": "ollama/qwen3.5:4b"
     }
   },
   "mcp": {
@@ -103,8 +108,148 @@
     "unified": true,
     "engineRole": "primary-runtime",
     "routing": {
-      "profile": "balanced",
+      "profile": "local_ollama",
       "config": ".omnicode/model-profiles.yaml"
+    },
+    "routingResolved": {
+      "plan_review": {
+        "task": "plan_review",
+        "requestedTask": "plan_review",
+        "profile": "local_ollama",
+        "slot": "local_strong",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      },
+      "coding_deep": {
+        "task": "coding_deep",
+        "requestedTask": "coding_deep",
+        "profile": "local_ollama",
+        "slot": "local_strong",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      },
+      "quick_edit": {
+        "task": "quick_edit",
+        "requestedTask": "quick_edit",
+        "profile": "local_ollama",
+        "slot": "local_fast",
+        "preferred": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "available": [
+          {
+            "provider": "ollama",
+            "model": "qwen3.5:4b"
+          },
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "recommendation": {
+          "provider": "ollama",
+          "model": "qwen3.5:4b"
+        },
+        "fallback": [
+          {
+            "provider": "ollama",
+            "model": "gemma4:12b"
+          }
+        ],
+        "auto": {
+          "fallback_engines": [
+            "opencode",
+            "qwen",
+            "claude"
+          ],
+          "max_seconds_per_task": 600,
+          "max_engine_attempts": 2
+        },
+        "note": "OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml)."
+      }
     },
     "fusion": {
       "agent_model": "opencode",

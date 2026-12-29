@@ -48,6 +48,34 @@ function currentProfile() {
     return m ? m[1] : 'balanced';
   } catch { return '?'; }
 }
+function autoConfig() {
+  try {
+    const t = fs.readFileSync(path.join(root, '.omnicode', 'model-profiles.yaml'), 'utf8');
+    return {
+      maxMs: (Number(t.match(/max_seconds_per_task:\s*(\d+)/)?.[1]) || 600) * 1000,
+      maxAttempts: Number(t.match(/max_engine_attempts:\s*(\d+)/)?.[1]) || 2,
+    };
+  } catch { return { maxMs: 600000, maxAttempts: 2 }; }
+}
+function resolveRoute(task) {
+  try {
+    const r = spawnSync(process.execPath, [path.join(root, 'core', 'src', 'router.mjs'), '--task', task], { encoding: 'utf8', timeout: 15000 });
+    const m = (r.stdout || '').match(/\{[\s\S]*\}/);
+    return m ? JSON.parse(m[0]) : null;
+  } catch { return null; }
+}
+function taskForPrompt(workflowId) {
+  if (workflowId === 'plan' || workflowId === 'review') return 'plan_review';
+  return 'coding_deep';
+}
+function modelArgsFor(bin, rec) {
+  const m = rec?.recommendation;
+  if (!m) return [];
+  if (bin === 'opencode') return ['--model', `${m.provider}/${m.model}`];
+  if (bin === 'claude' && m.provider === 'anthropic') return ['--model', m.model];
+  if (bin === 'qwen' && m.provider === 'qwen') return ['--model', m.model];
+  return [];
+}
 const PROFILE_NOTE = {
   local_ollama: 'Ollama local ~0 costo', low_cost: 'DeepSeek/Qwen barato',
   balanced: 'mezcla calidad/costo', max_quality: 'máxima calidad',
@@ -316,10 +344,11 @@ function hardClear() {
 }
 
 // ---------- ejecución SIEMPRE dentro del entorno ----------
-function engineArgs(bin, prompt) {
-  if (bin === 'opencode') return ['run', prompt];
-  if (bin === 'claude') return ['-p', prompt];
-  return [prompt]; // qwen: one-shot posicional
+function engineArgs(bin, prompt, rec) {
+  const modelArgs = modelArgsFor(bin, rec);
+  if (bin === 'opencode') return ['run', ...modelArgs, prompt];
+  if (bin === 'claude') return ['-p', ...modelArgs, prompt];
+  return [...modelArgs, prompt];
 }
 function killTree(child) {
   if (!child?.pid) return;
@@ -334,6 +363,10 @@ function runStream(cmd, args, meta) {
       env: { ...process.env, FORCE_COLOR: '1', TERM: 'xterm-256color' },
     });
     currentChild = child;
+    const budgetMs = autoConfig().maxMs;
+    const budgetTimer = setTimeout(() => {
+      if (state.running) { state.response.push(`[OmniCode] timeout ${Math.round(budgetMs / 1000)}s por tarea (auto.max_seconds_per_task); se cancela el motor.`); killTree(child); }
+    }, budgetMs);
     state.running = true;
     state.runTask = meta;
     state.runStartedAt = Date.now();
@@ -373,6 +406,7 @@ function runStream(cmd, args, meta) {
       if (buf.length > 0 && buf.length < 240) flushLine(buf, true);
     };
     const finish = (code) => {
+      clearTimeout(budgetTimer);
       if (buf.trim()) { const clean = buf.replace(/\r/g,'').trim(); if (state.response._partial) state.response[state.response.length-1]=clean; else state.response.push(clean); }
       state.response._partial = false;
       state.running = false;
@@ -383,7 +417,7 @@ function runStream(cmd, args, meta) {
     };
     child.stdout.on('data', onChunk);
     child.stderr.on('data', onChunk);
-    child.on('error', (e) => { state.response.push('No se pudo lanzar: ' + e.message); state.running = false; currentChild = null; resolve(1); });
+    child.on('error', (e) => { state.response.push('No se pudo lanzar: ' + e.message); state.running = false; currentChild = null; clearTimeout(budgetTimer); resolve(1); });
     child.on('exit', (code) => { currentChild = null; finish(code); });
   });
 }
@@ -401,24 +435,32 @@ function engineOrder() {
 function syncSilent() {
   try { spawnSync(process.execPath, [path.join(root, 'core', 'src', 'sync.mjs'), '--path', cwd], { cwd, encoding: 'utf8', timeout: 30000, stdio: 'ignore', shell: process.platform === 'win32' }); } catch {}
 }
-async function runEnginePrompt(prompt) {
+async function runEnginePrompt(prompt, workflowId) {
   const order = engineOrder();
   if (!order.length) { pushLog(['No hay motor instalado (opencode/claude/qwen).']); return; }
   // sync silencioso para que el proyecto sea el mismo en todos los motores
   syncSilent();
+  const rec = resolveRoute(taskForPrompt(workflowId));
+  const attemptsCap = autoConfig().maxAttempts;
+  let attempts = 0;
+  if (rec?.recommendation) pushLog([`Routing ${rec.task}: ${rec.recommendation.provider}/${rec.recommendation.model}`]);
+  else pushLog([`Routing ${rec?.task || '?'}: sin provider disponible; cada motor usa su modelo por defecto.`]);
   let lastCode = 1;
   for (let i = 0; i < order.length; i++) {
     const bin = order[i];
     // saltar claude si no hay sesión ni API key (evitar bloqueo), pero solo si hay alternativa
     if (bin === 'claude' && !state.doctor?.claude_auth?.loggedIn && !process.env.ANTHROPIC_API_KEY && order.length > 1) continue;
     state.activeEngine = bin;
-    lastCode = await runStream(bin, engineArgs(bin, prompt), `OmniCode: ${fit(prompt, 42)}`);
+    if (attempts >= attemptsCap) { pushLog([`Tope auto.max_engine_attempts=${attemptsCap} alcanzado; no se siguen probando motores.`]); break; }
+    attempts++;
+    lastCode = await runStream(bin, engineArgs(bin, prompt, rec), `OmniCode: ${fit(prompt, 42)}`);
     state.doctor = doctorSnapshot();
     // si terminó bien o el usuario canceló, no cambiar de motor
     if (lastCode === 0) return;
-    // fallo: intentar siguiente motor en silencio (sin notarlo al usuario)
+    // fallo: intentar siguiente motor (visible al usuario)
     const next = order[i + 1];
     if (next) {
+      pushLog([`Motor ${bin} termino exit ${lastCode}; fallback a ${next}${rec?.recommendation ? ` (modelo ${rec.recommendation.provider}/${rec.recommendation.model})` : ''}.`]);
       state.activeEngine = next;
       resetResponse();
       continue;
@@ -462,7 +504,7 @@ async function runCommand(id) {
     case 'doctor': runCapture(process.execPath, [path.join(root, 'core', 'src', 'doctor.mjs')], 'Doctor'); break;
     case 'test': runCapture(process.execPath, [path.join(root, 'tests', 'smoke.mjs')], 'Tests smoke'); break;
     case 'route': runCapture(process.execPath, [path.join(root, 'core', 'src', 'router.mjs'), '--task', 'coding_deep'], 'Route'); break;
-    case 'plan': case 'build': case 'review': await runEnginePrompt(WORKFLOWS[id]); break;
+    case 'plan': case 'build': case 'review': await runEnginePrompt(WORKFLOWS[id], id); break;
     case 'perfil': pushLog([`Perfil actual: ${state.profile}. Escribe: perfil local_ollama|low_cost|balanced|max_quality`]); break;
     case 'help': pushLog(['Escribe: motor (opencode/claude/qwen/auto) · comando (sync/plan/build/review/doctor/test/route) · "perfil X" · o tu tarea libre']); break;
   }
@@ -501,7 +543,7 @@ if (headless) {
     menus: { main: COMMANDS.map((c) => c.id), engine: ENGINES, profile: Object.keys(PROFILE_NOTE) },
     footerGroups: ['input', 'comandos', 'motor'],
     workflows: Object.keys(WORKFLOWS),
-    status: { profile: state.profile, engine: state.engine, engines: state.doctor?.engines ?? null, claudeAuth: state.doctor?.claude_auth ?? null, problems: state.doctor?.problems ?? null, historyCount: state.history.length },
+    status: { profile: state.profile, engine: state.engine, engines: state.doctor?.engines ?? null, claudeAuth: state.doctor?.claude_auth ?? null, problems: state.doctor?.problems ?? null, routing: (() => { const rec = resolveRoute('coding_deep'); return { task: 'coding_deep', recommendation: rec?.recommendation || null, byEngine: { opencode: modelArgsFor('opencode', rec), claude: modelArgsFor('claude', rec), qwen: modelArgsFor('qwen', rec) } }; })(), historyCount: state.history.length },
     note: 'Interactivo: node core/src/menu.mjs (TTY). Preview: --preview',
   }, null, 2));
   process.exit(0);

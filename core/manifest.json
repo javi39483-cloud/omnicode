@@ -38,6 +38,10 @@
         "path": "skills/git-commit/SKILL.md"
       },
       {
+        "name": "legal-compliance-guide",
+        "path": "skills/legal-compliance-guide/SKILL.md"
+      },
+      {
         "name": "migrate",
         "path": "skills/migrate/SKILL.md"
       },

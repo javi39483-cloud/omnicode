@@ -83,6 +83,19 @@ Para cambiar el perfil edita `default:` en `.omnicode/model-profiles.yaml`:
 - `balanced` → mezcla calidad/costo
 - `max_quality` → modelos fuertes (más caro, solo para plan/review complejo)
 
+## Doctor gate, fallback y consumo
+
+```powershell
+omni doctor --strict        # gate: exit 1 si hay problems (keys incoherentes con el perfil activo, drift, etc.)
+node core/src/doctor.mjs --strict  # equivalente sin omni en PATH
+node core/src/sync.mjs --path . --check --json  # drift del pack (exit 1 si hay)
+node core/src/sync.mjs --path . --overwrite     # repara copias derivadas desde la fuente única (raíz del repo)
+```
+
+- Claude sin sesión no es un error: el doctor lo reporta con el fallback disponible (OpenCode/Qwen) y el agente nunca ejecuta `/login`. Para autenticar: `omni c` y dentro `/login` (una vez, lo hace el usuario).
+- Presupuesto automático en `.omnicode/model-profiles.yaml` (`auto.max_seconds_per_task`, `auto.max_engine_attempts`): el menú cancela el motor al superar el tiempo y deja de probar motores al superar los intentos, con aviso visible.
+- `omni route` recomienda el primer provider con key presente (o Ollama local); aliases aceptados: `plan`, `review`, `coding`, `quick`, `fim`.
+
 ## Filosofía de fusión
 
 | Fuente | Lo que se tomó | Cómo se aplica aquí |

@@ -71,6 +71,8 @@ switch ($Command) {
     Write-Host "  omni c          -> fuerza Claude Code (sin menú)"
     Write-Host "  omni q          -> fuerza Qwen Code (sin menú)"
     Write-Host "  omni doctor     -> chequeo"
+    Write-Host "  omni doctor --strict -> gate (exit 1 si hay problems)"
+    Write-Host "  omni route ...       -> recomendacion consciente de keys (DEEPSEEK/DASHSCOPE/ANTHROPIC/OPENAI/Ollama)"
     Write-Host "  omni route --task coding_deep --profile local_ollama"
     Write-Host "  omni sync [dir] -> lleva AGENTS/CLAUDE/MCP/commands/skills al proyecto"
     Write-Host "  omni switch o|c|q -> sincroniza proyecto y abre ese motor"

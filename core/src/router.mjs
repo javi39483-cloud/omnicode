@@ -15,6 +15,16 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..', '..');
 const profilesPath = path.join(root, '.omnicode', 'model-profiles.yaml');
+const PROVIDER_ENV = { deepseek: 'DEEPSEEK_API_KEY', qwen: 'DASHSCOPE_API_KEY', anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', ollama: null };
+const TASK_ALIASES = { plan: 'plan_review', review: 'plan_review', coding: 'coding_deep', quick: 'quick_edit', fim: 'fim_completion' };
+function providerAvailable(provider) {
+  if (provider === 'ollama') {
+    try { return /^\s*ollama(_local)?:/m.test(fs.readFileSync(path.join(root, '.omnicode', 'providers.yaml'), 'utf8')); }
+    catch { return false; }
+  }
+  const v = PROVIDER_ENV[provider];
+  return v ? Boolean(process.env[v]) : false;
+}
 
 function parseSimpleYaml(text) {
   // Minimal YAML parser for this specific file shape (key: value, nesting by 2 spaces, lists with -).
@@ -131,7 +141,8 @@ function main() {
     console.log(JSON.stringify({ profiles: Object.keys(cfg.profiles || {}), slots: Object.keys(cfg.slots || {}), rules: cfg.routing_rules || [] }, null, 2));
     return;
   }
-  const task = getArg('task', 'plan_review');
+  const requestedTask = getArg('task', 'plan_review');
+  const task = TASK_ALIASES[requestedTask] || requestedTask;
   const profileName = getArg('profile', cfg.default || 'balanced');
   const profile = (cfg.profiles || {})[profileName];
   if (!profile) {
@@ -140,20 +151,29 @@ function main() {
   }
   const slotName = profile[task];
   if (!slotName) {
-    console.error(`Tarea desconocida: ${task}. Tareas: ${Object.keys(profile).join(', ')}`);
+    console.error(`Tarea desconocida: ${task}. Tareas: ${Object.keys(profile).join(', ')}. Aliases: ${Object.keys(TASK_ALIASES).join(', ')}`);
     process.exit(1);
   }
   const slot = (cfg.slots || {})[slotName] || {};
   const preferred = slot.preferred || [];
+  const available = preferred.filter((p) => providerAvailable(p.provider));
+  const recommendation = available[0] || null;
   const result = {
     task,
+    requestedTask,
     profile: profileName,
     slot: slotName,
     preferred,
-    recommendation: preferred[0] || null,
-    note: 'OmniCode router: elige el primer provider disponible de preferred segun tus API keys.'
+    available,
+    recommendation,
+    fallback: available.slice(1),
+    auto: cfg.auto || null,
+    note: recommendation
+      ? 'OmniCode router: recommendation es el primer provider de preferred con key presente (u ollama local en providers.yaml).'
+      : 'Sin provider disponible para este slot: exporta la API key del provider (DEEPSEEK_API_KEY, DASHSCOPE_API_KEY, ANTHROPIC_API_KEY u OPENAI_API_KEY) o inicia Ollama local.',
   };
   console.log(JSON.stringify(result, null, 2));
+  if (getArg('strict') && !recommendation) process.exit(2);
 }
 
 main();

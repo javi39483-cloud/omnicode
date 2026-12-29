@@ -22,7 +22,7 @@
     "models": ["deepseek", "qwen", "anthropic", "openai-compatible", "ollama"]
   },
   "routing": {
-    "profile": "balanced",
+    "profile": "local_ollama",
     "config": ".omnicode/model-profiles.yaml"
   }
 }
