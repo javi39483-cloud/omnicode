@@ -15,10 +15,20 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..', '..');
 const profilesPath = path.join(root, '.omnicode', 'model-profiles.yaml');
-const PROVIDER_ENV = { deepseek: 'DEEPSEEK_API_KEY', qwen: 'DASHSCOPE_API_KEY', anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', ollama: null };
+const PROVIDER_ENV = {
+  deepseek: 'DEEPSEEK_API_KEY',
+  qwen: 'DASHSCOPE_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  ollama: null,
+  ollama_local: null,
+  openrouter_free: 'OPENROUTER_API_KEY',
+  google_ai_studio: 'GOOGLE_AI_STUDIO_API_KEY',
+  opencode_zen: 'OPENCODE_ZEN_API_KEY',
+};
 const TASK_ALIASES = { plan: 'plan_review', review: 'plan_review', coding: 'coding_deep', quick: 'quick_edit', fim: 'fim_completion' };
 function providerAvailable(provider) {
-  if (provider === 'ollama') {
+  if (provider === 'ollama' || provider === 'ollama_local') {
     try { return /^\s*ollama(_local)?:/m.test(fs.readFileSync(path.join(root, '.omnicode', 'providers.yaml'), 'utf8')); }
     catch { return false; }
   }

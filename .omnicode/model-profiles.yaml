@@ -3,7 +3,7 @@
 
 # Perfil por defecto: free_20 (20 modelos gratuitos con rotación, 1M+ contexto)
 # Cambia a "local_ollama" para cero red, o "balanced"/"max_quality" para APIs pagas.
-default: free_20
+default: local_ollama
 
 profiles:
   free_20:
