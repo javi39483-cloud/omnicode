@@ -27,6 +27,27 @@ profiles:
     search_summarize: fast
     fim_completion: fim
 
+  deepseek_free:
+    plan_review: reasoning_strong
+    coding_deep: coding_strong
+    quick_edit: fast
+    search_summarize: fast
+    fim_completion: fim
+
+  qwen_free:
+    plan_review: reasoning_strong
+    coding_deep: coding_strong
+    quick_edit: fast
+    search_summarize: fast
+    fim_completion: fim
+
+  anthropic_claude_free:
+    plan_review: reasoning_strong
+    coding_deep: coding_strong
+    quick_edit: fast
+    search_summarize: fast
+    fim_completion: fim
+
   local_ollama:
     plan_review: local_strong
     coding_deep: local_strong
