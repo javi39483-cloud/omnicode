@@ -1,45 +1,105 @@
-{
-  "enabled": true,
-  "fallbackMode": "cycle",
-  "cooldownMs": 60000,
-  "otherModels": "wait",
-  "enableSubagentFallback": true,
-  "maxSubagentDepth": 10,
-  "fallbackModels": [
-    { "providerID": "openrouter_free", "modelID": "nvidia/nemotron-3.5-lightning:free" },
-    { "providerID": "openrouter_free", "modelID": "scaledown/toolcall:free" },
-    { "providerID": "openrouter_free", "modelID": "nvidia/nemotron-3-ultra-550b-a55b:free" },
-    { "providerID": "openrouter_free", "modelID": "z-ai/glm-latest:free" },
-    { "providerID": "openrouter_free", "modelID": "stealth/crouton-alpha" },
-    { "providerID": "openrouter_free", "modelID": "particle-ai/particle-1:free" },
-    { "providerID": "openrouter_free", "modelID": "nvidia/nemotron-3.5-super-vl:free" },
-    { "providerID": "openrouter_free", "modelID": "google/gemini-3.7-flash" },
-    { "providerID": "openrouter_free", "modelID": "google/gemini-3.8-flash" },
-    { "providerID": "openrouter_free", "modelID": "google/gemini-3.6-flash" },
-    { "providerID": "opencode_zen", "modelID": "opencode/beam-free" },
-    { "providerID": "openrouter_free", "modelID": "dots-studio/dots-3-note-preview:free" },
-    { "providerID": "openrouter_free", "modelID": "google/gemma-4-31b-it:free" },
-    { "providerID": "openrouter_free", "modelID": "google/gemma-4-26b-a4b-it:free" },
-    { "providerID": "openrouter_free", "modelID": "recursive/flint-v1.1:free" },
-    { "providerID": "openrouter_free", "modelID": "xingchen-agi/xing4.0-29b-a4b:free" },
-    { "providerID": "openrouter_free", "modelID": "liquid/lfm-3-1.7b:free" },
-    { "providerID": "openrouter_free", "modelID": "cohere/north-mini-code:free" },
-    { "providerID": "openrouter_free", "modelID": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" },
-    { "providerID": "opencode_zen", "modelID": "opencode/deepseek-v4.1-flash-free" }
-  ],
-  "retryPolicy": {
-    "maxRetries": 3,
-    "strategy": "exponential",
-    "baseDelayMs": 1000,
-    "maxDelayMs": 30000,
-    "jitterEnabled": true,
-    "jitterFactor": 0.1
-  },
-  "circuitBreaker": {
-    "enabled": true,
-    "failureThreshold": 5,
-    "recoveryTimeoutMs": 60000,
-    "halfOpenMaxCalls": 1,
-    "successThreshold": 2
-  }
+﻿{
+    "enabled":  true,
+    "fallbackMode":  "cycle",
+    "cooldownMs":  10000,
+    "otherModels":  "wait",
+    "enableSubagentFallback":  true,
+    "maxSubagentDepth":  10,
+    "fallbackModels":  [
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "nvidia/nemotron-3.5-lightning:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "scaledown/toolcall:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "nvidia/nemotron-3-ultra-550b-a55b:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "z-ai/glm-latest:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "stealth/crouton-alpha"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "particle-ai/particle-1:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "nvidia/nemotron-3.5-super-vl:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "google/gemini-3.7-flash"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "google/gemini-3.8-flash"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "google/gemini-3.6-flash"
+                           },
+                           {
+                               "providerID":  "opencode_zen",
+                               "modelID":  "opencode/beam-free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "dots-studio/dots-3-note-preview:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "google/gemma-4-31b-it:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "google/gemma-4-26b-a4b-it:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "recursive/flint-v1.1:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "xingchen-agi/xing4.0-29b-a4b:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "liquid/lfm-3-1.7b:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "cohere/north-mini-code:free"
+                           },
+                           {
+                               "providerID":  "openrouter_free",
+                               "modelID":  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+                           },
+                           {
+                               "providerID":  "opencode_zen",
+                               "modelID":  "opencode/deepseek-v4.1-flash-free"
+                           }
+                       ],
+    "retryPolicy":  {
+                        "maxRetries":  2,
+                        "strategy":  "exponential",
+                        "baseDelayMs":  500,
+                        "maxDelayMs":  15000,
+                        "jitterEnabled":  true,
+                        "jitterFactor":  0.1
+                    },
+    "circuitBreaker":  {
+                           "enabled":  true,
+                           "failureThreshold":  5,
+                           "recoveryTimeoutMs":  60000,
+                           "halfOpenMaxCalls":  1,
+                           "successThreshold":  2
+                       }
 }
