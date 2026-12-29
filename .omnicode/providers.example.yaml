@@ -42,6 +42,47 @@ providers:
       - deepseek-coder:6.7b
     notes: "Local/offline. Ideal para quick edits y privacidad."
 
+  openrouter_free:
+    type: openai-compatible
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    models:
+      - nvidia/nemotron-3-ultra-550b-a55b:free
+      - nvidia/nemotron-3.5-super-vl:free
+      - nvidia/nemotron-3.5-lightning:free
+      - particle-ai/particle-1:free
+      - scaledown/toolcall:free
+      - z-ai/glm-latest:free
+      - stealth/crouton-alpha
+      - dots-studio/dots-3-note-preview:free
+      - google/gemma-4-31b-it:free
+      - google/gemma-4-26b-a4b-it:free
+      - recursive/flint-v1.1:free
+      - xingchen-agi/xing4.0-29b-a4b:free
+      - liquid/lfm-3-1.7b:free
+      - cohere/north-mini-code:free
+      - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+    notes: "OpenRouter :free. 20 req/min, 50 req/día (1000/día si recargaste $10)."
+
+  google_ai_studio:
+    type: google
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    api_key_env: GOOGLE_API_KEY
+    models:
+      - gemini-3.7-flash
+      - gemini-3.8-flash
+      - gemini-3.6-flash
+    notes: "Google AI Studio. Límites por proyecto."
+
+  opencode_zen:
+    type: openai-compatible
+    base_url: https://opencode.ai/zen/v1
+    api_key_env: ""
+    models:
+      - opencode/beam-free
+      - opencode/deepseek-v4.1-flash-free
+    notes: "OpenCode Zen modelos nativos gratuitos."
+
 harmony:
   enabled: true
   notes: "Para modelos gpt-oss/harmony usar openai/harmony como referencia de formato de respuesta."
