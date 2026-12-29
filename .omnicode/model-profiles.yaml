@@ -6,6 +6,13 @@
 default: local_ollama
 
 profiles:
+  OmniAutomatico:
+    plan_review: free_reasoning
+    coding_deep: free_coding
+    quick_edit: free_fast
+    search_summarize: free_fast
+    fim_completion: free_toolcall
+
   free_20:
     plan_review: free_reasoning
     coding_deep: free_coding
