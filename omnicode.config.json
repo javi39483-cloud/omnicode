@@ -22,7 +22,9 @@
     "models": ["deepseek", "qwen", "anthropic", "openai-compatible", "ollama"]
   },
   "routing": {
-    "profile": "local_ollama",
-    "config": ".omnicode/model-profiles.yaml"
+    "profile": "free_20",
+    "config": ".omnicode/model-profiles.yaml",
+    "providers": ".omnicode/providers.yaml",
+    "free_models": ".omnicode/free-models.yaml"
   }
 }

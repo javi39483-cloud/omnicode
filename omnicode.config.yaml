@@ -46,6 +46,7 @@ fusion:
     details: "routing por tarea en .omnicode/model-profiles.yaml"
 
 routing:
-  profile: local_ollama
+  profile: free_20
   config: .omnicode/model-profiles.yaml
   providers: .omnicode/providers.yaml
+  free_models: .omnicode/free-models.yaml

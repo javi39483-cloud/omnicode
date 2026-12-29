@@ -1,0 +1,136 @@
+# OmniCode - 20 modelos gratuitos (rotación automática)
+# Fuente única para configurar OpenCode / Claude Code / Qwen Code / cualquier IA compatible.
+# Actualizado: 2026-12-29
+
+rotation:
+  strategy: round_robin
+  max_daily_requests: 50
+  max_requests_per_minute: 20
+  fallback_on_rate_limit: true
+  max_failures_before_switch: 3
+
+providers:
+  openrouter:
+    type: openai-compatible
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    notes: "Free tier: 20 req/min y 50 req/día. Con $10 recargados (sin gastar) sube a 1000/día."
+  google_ai_studio:
+    type: google
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    api_key_env: GOOGLE_API_KEY
+    notes: "Límites por proyecto. No multiplicar cuota con varias API keys del mismo proyecto."
+  opencode_zen:
+    type: opencode
+    base_url: https://opencode.ai/zen/v1
+    api_key_env: ""
+    notes: "Modelos nativos de OpenCode Zen."
+
+# 11 modelos primarios: 1M+ tokens de contexto, tool calling
+primary_1m_plus:
+  - id: gemini-3.7-flash
+    provider: google_ai_studio
+    openrouter_id: google/gemini-3.7-flash
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Código complejo, agentes y razonamiento multimodal"
+  - id: gemini-3.8-flash
+    provider: google_ai_studio
+    openrouter_id: google/gemini-3.8-flash
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Tareas rápidas de agente y revisión de repositorios"
+  - id: gemini-3.6-flash
+    provider: google_ai_studio
+    openrouter_id: google/gemini-3.6-flash
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Respaldo cuando se agota la cuota del 3.7 o 3.8"
+  - id: nvidia/nemotron-3-ultra-550b-a55b:free
+    provider: openrouter
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Arquitectura y tareas difíciles (550B parámetros MoE)"
+  - id: nvidia/nemotron-3.5-super-vl:free
+    provider: openrouter
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Leer capturas de interfaz, diagramas y código extenso"
+  - id: nvidia/nemotron-3.5-lightning:free
+    provider: openrouter
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Ediciones veloces y refactorización con razonamiento"
+  - id: particle-ai/particle-1:free
+    provider: openrouter
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Análisis de documentos largos (hasta 944K de salida)"
+  - id: scaledown/toolcall:free
+    provider: openrouter
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Optimizado específicamente para ejecución de herramientas"
+  - id: z-ai/glm-latest:free
+    provider: openrouter
+    context_tokens: 1048576
+    tool_calling: true
+    use_case: "Seguimiento de instrucciones largas en terminal"
+  - id: stealth/crouton-alpha
+    provider: openrouter
+    context_tokens: 1048576
+    tool_calling: true
+    use_case: "Modelo experimental multimodal de gran contexto"
+  - id: opencode/beam-free
+    provider: opencode_zen
+    context_tokens: 1000000
+    tool_calling: true
+    use_case: "Nativo en OpenCode para recorrer codebases grandes"
+
+# 9 modelos de respaldo: 256K-512K tokens
+backup_256k_512k:
+  - id: dots-studio/dots-3-note-preview:free
+    provider: openrouter
+    context_tokens: 512000
+    tool_calling: true
+    use_case: "Respaldo 512K tokens"
+  - id: google/gemma-4-31b-it:free
+    provider: openrouter
+    context_tokens: 262144
+    tool_calling: true
+    use_case: "Respaldo 262K tokens"
+  - id: google/gemma-4-26b-a4b-it:free
+    provider: openrouter
+    context_tokens: 262144
+    tool_calling: true
+    use_case: "Respaldo 262K tokens"
+  - id: recursive/flint-v1.1:free
+    provider: openrouter
+    context_tokens: 262144
+    tool_calling: true
+    use_case: "Respaldo 262K tokens"
+  - id: xingchen-agi/xing4.0-29b-a4b:free
+    provider: openrouter
+    context_tokens: 262144
+    tool_calling: true
+    use_case: "Respaldo 262K tokens"
+  - id: liquid/lfm-3-1.7b:free
+    provider: openrouter
+    context_tokens: 262144
+    tool_calling: true
+    use_case: "Ideal para subtareas rápidas (262K)"
+  - id: cohere/north-mini-code:free
+    provider: openrouter
+    context_tokens: 256000
+    tool_calling: true
+    use_case: "Respaldo 256K tokens"
+  - id: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+    provider: openrouter
+    context_tokens: 256000
+    tool_calling: true
+    use_case: "Respaldo 256K tokens"
+  - id: opencode/deepseek-v4.1-flash-free
+    provider: opencode_zen
+    context_tokens: 200000
+    tool_calling: true
+    use_case: "Retención cero de datos (200K)"

@@ -1,0 +1,39 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://openrouter.ai/api/anthropic",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "nvidia/nemotron-3.5-lightning:free",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "liquid/lfm-3-1.7b:free"
+  },
+  "omnicode_free_models": {
+    "source": ".omnicode/free-models.yaml",
+    "rotation_strategy": "round_robin",
+    "max_daily_requests": 50,
+    "max_requests_per_minute": 20,
+    "fallback_on_rate_limit": true,
+    "primary_1m_plus": [
+      "gemini-3.7-flash",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "particle-ai/particle-1:free",
+      "scaledown/toolcall:free",
+      "z-ai/glm-latest:free",
+      "stealth/crouton-alpha",
+      "opencode/beam-free"
+    ],
+    "backup_256k_512k": [
+      "dots-studio/dots-3-note-preview:free",
+      "google/gemma-4-31b-it:free",
+      "google/gemma-4-26b-a4b-it:free",
+      "recursive/flint-v1.1:free",
+      "xingchen-agi/xing4.0-29b-a4b:free",
+      "liquid/lfm-3-1.7b:free",
+      "cohere/north-mini-code:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "opencode/deepseek-v4.1-flash-free"
+    ]
+  }
+}

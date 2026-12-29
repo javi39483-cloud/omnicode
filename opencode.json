@@ -2,6 +2,7 @@
   "$schema": "https://opencode.ai/config.json",
   "name": "omnicode",
   "description": "OmniCode: fusión OpenCode + Claude Code + Qwen Code + DeepSeek/Harmony",
+  "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
   "instructions": [
     "AGENTS.md",
     "CLAUDE.md"
@@ -66,6 +67,46 @@
         "edit": "ask",
         "write": "ask",
         "bash": "ask"
+      }
+    }
+  },
+  "provider": {
+    "openrouter": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OpenRouter (free 20)",
+      "options": {
+        "baseURL": "https://openrouter.ai/api/v1"
+      },
+      "models": {
+        "nvidia/nemotron-3-ultra-550b-a55b:free": { "name": "Nemotron 3 Ultra 550B (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "nvidia/nemotron-3.5-super-vl:free": { "name": "Nemotron 3.5 Super VL (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "nvidia/nemotron-3.5-lightning:free": { "name": "Nemotron 3.5 Lightning (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "particle-ai/particle-1:free": { "name": "Particle-1 (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "scaledown/toolcall:free": { "name": "Scaledown Toolcall (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "z-ai/glm-latest:free": { "name": "GLM Latest (1M)", "limit": { "context": 1048576, "output": 65536 } },
+        "stealth/crouton-alpha": { "name": "Crouton Alpha (1M)", "limit": { "context": 1048576, "output": 65536 } },
+        "dots-studio/dots-3-note-preview:free": { "name": "Dots 3 Note Preview (512K)", "limit": { "context": 512000, "output": 32768 } },
+        "google/gemma-4-31b-it:free": { "name": "Gemma 4 31B IT (262K)", "limit": { "context": 262144, "output": 32768 } },
+        "google/gemma-4-26b-a4b-it:free": { "name": "Gemma 4 26B A4B IT (262K)", "limit": { "context": 262144, "output": 32768 } },
+        "recursive/flint-v1.1:free": { "name": "Flint v1.1 (262K)", "limit": { "context": 262144, "output": 32768 } },
+        "xingchen-agi/xing4.0-29b-a4b:free": { "name": "Xing 4.0 29B (262K)", "limit": { "context": 262144, "output": 32768 } },
+        "liquid/lfm-3-1.7b:free": { "name": "LFM 3 1.7B (262K)", "limit": { "context": 262144, "output": 32768 } },
+        "cohere/north-mini-code:free": { "name": "North Mini Code (256K)", "limit": { "context": 256000, "output": 32768 } },
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": { "name": "Nemotron 3 Nano Omni 30B (256K)", "limit": { "context": 256000, "output": 32768 } },
+        "google/gemini-3.7-flash": { "name": "Gemini 3.7 Flash (1M via OR)", "limit": { "context": 1000000, "output": 65536 } },
+        "google/gemini-3.8-flash": { "name": "Gemini 3.8 Flash (1M via OR)", "limit": { "context": 1000000, "output": 65536 } },
+        "google/gemini-3.6-flash": { "name": "Gemini 3.6 Flash (1M via OR)", "limit": { "context": 1000000, "output": 65536 } }
+      }
+    },
+    "opencode": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OpenCode Zen (free)",
+      "options": {
+        "baseURL": "https://opencode.ai/zen/v1"
+      },
+      "models": {
+        "opencode/beam-free": { "name": "Beam Free (1M)", "limit": { "context": 1000000, "output": 65536 } },
+        "opencode/deepseek-v4.1-flash-free": { "name": "DeepSeek v4.1 Flash Free (200K)", "limit": { "context": 200000, "output": 32768 } }
       }
     }
   },
