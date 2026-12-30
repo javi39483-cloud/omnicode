@@ -1,111 +1,78 @@
-# OmniCode
+# OmniCode - 20 Modelos Gratuitos con Rotación Automática
 
-**OmniCode** es **un solo repo que mezcla (fusiona) OpenCode + Qwen Code** como motores, y suma la disciplina de Claude Code + modelos DeepSeek/Qwen.
+**Unificado para OpenCode, Claude Code y Qwen Code.**
 
-- **OpenCode** (anomalyco/opencode): runtime principal (CLI/TUI, agentes `build/plan`, permisos, MCP/LSP).
-- **Qwen Code** (QwenLM/qwen-code): runtime alterno y fuente de capacidades (web/desktop/SDK/canales/memoria/subagentes).
-- **Claude Code** (anthropics/claude-code): disciplina de workflows git/PR, convenciones (AGENTS/CLAUDE), revisión.
-- **DeepSeek** (deepseek-ai/DeepSeek-Coder + modelos DeepSeek): perfiles de modelo coding/reasoning/FIM.
-- **OpenAI Harmony** (openai/harmony): compat de formato de respuesta para modelos tipo gpt-oss/harmony.
+## 📦 Instalación Rápida (desde Android / Termux)
 
-> Este repo es un **harness/framework de unificación** (no copia el código interno de esos proyectos). Respeta licencias y marcas: no es afiliado a OpenCode, Anthropic, Qwen ni DeepSeek.
+Si estás en un dispositivo Android, la forma más fácil es usar **Termux** (disponible en F-Droid o Play Store) y ejecutar este único comando:
 
-## Qué incluye (best-of)
-
-- **Agentes**: `build`, `plan`, `review`, `debug`, `research`, `orchestrator` (roles claros, permisos mínimos).
-- **Routing de modelos por tarea**: plan/review (razonamiento fuerte) vs edit/quickfix (rápido/barato) vs coding profundo (code model).
-- **Perfiles de proveedores**: DeepSeek, Qwen, Anthropic, OpenAI-compatible, Ollama/local.
-- **Skills/workflows**: TDD, debug sistemático, review, PR, investigación antes de codear.
-- **Compat de instrucciones**: `AGENTS.md` + `CLAUDE.md` + `opencode.json`.
-- **Memoria y contexto**: reglas de proyecto, decisiones, playbooks.
-- **Roadmap multi-superficie**: CLI primero, luego daemon/web/SDK/canales (estilo Qwen Code).
-
-## Estructura
-
-```text
-omnicode/
-  omnicode.config.yaml      # CONFIG UNIFICADA (mezcla ambos motores)
-  opencode.json             # config nativa OpenCode (agentes/permisos/MCP)
-  AGENTS.md / CLAUDE.md     # instrucciones unificadas
-  .omnicode/
-    model-profiles.yaml     # routing por tarea (DeepSeek/Qwen/Claude/Ollama)
-    providers.example.yaml  # plantillas de proveedores
-    prompts/                # prompt fusionado
-  adapters/
-    opencode/adapter.md     # mapeo OmniCode -> OpenCode
-    qwen-code/adapter.md    # mapeo OmniCode -> Qwen Code
-  agents/                   # roles (reviewer/researcher)
-  workflows/                # plan/build/review/debug
-  scripts/
-    omnicode.ps1            # LAUNCHER UNIFICADO (auto/opencode/qwen-code)
-    sync-upstreams.ps1      # clona upstreams OpenCode+Qwen Code (referencia)
-    bootstrap.ps1
-  docs/
+```bash
+pkg install git python jq -y && git clone https://github.com/javi39483-cloud/omnicode.git && cd omnicode && bash scripts/setup.sh
 ```
 
-## Inicio rápido (Windows / PowerShell)
+El script `scripts/setup.sh` descargará y configurará automáticamente:
 
-```powershell
-cd "C:\Users\Compras Publicas\omnicode"
-./scripts/bootstrap.ps1
-npm run doctor                    # estado de motores/keys/upstreams
-npm test                          # smoke tests
-omni                              # MENÚ interactivo (elegir motor + panel de estado)
-```
+- `.opencode/credentials.json` (login automático OpenRouter)
+- `.opencode/rate-limit-fallback.json` (20 modelos, rotación `cycle`, cooldown 10s)
+- `.config/opencode/opencode.json` (proveedores y 20 modelos)
+- `.claude/settings.json` (variables de entorno OpenRouter)
+- `omnicode/.omnicode/free-models.yaml` (catálogo 11x1M + 9 backup)
+- `omnicode/.omnicode/model-profiles.yaml` (perfil `free_20`)
 
-**Menú OmniCode (`omni`):** al abrir muestra un panel de estado (motores, auth de Claude, perfil de consumo, problemas) y un selector con flechas/números para elegir entre **OpenCode / Claude Code / Qwen Code**, además de sync, route, doctor, tests y cambio de perfil — sin salir de la terminal.
+Después de ejecutar el script:
+1. Reinicia OpenCode / Claude Code.
+2. Ejecuta `/models` o `/model`.
+3. Primera vez: se abrirá el navegador a `https://openrouter.ai/keys` para loguearte (solo una vez).
+4. Siguientes veces: ya no aparecerá, usa la key guardada.
 
-```powershell
-omni o | omni c | omni q         # motor directo, sin menú
-omni switch o|c|q                # sincroniza el proyecto y abre ese motor
-omni sync [dir]                  # lleva el pack al proyecto actual
-# Upstreams (referencia para porting): ./scripts/sync-upstreams.ps1
-```
+## 📱 Instalación Manual (solo navegador, sin Termux)
 
-**Local (sin API keys):** perfil `local_ollama` en `.omnicode/model-profiles.yaml` (detectado: `qwen3.5:4b`, `gemma4:12b`).
+Si no quieres instalar Termux, puedes configurarlo manualmente desde el navegador de tu Android:
 
-## Bajo consumo por defecto
+1. **Abre el navegador** y ve a mi repositorio:
+   ```
+   https://github.com/javi39483-cloud/omnicode
+   ```
 
-El perfil por defecto es `local_ollama`: todo rutea a modelos **locales de Ollama** (sin costo por token de API).
+2. **Descarga estos 5 archivos esenciales** (clic en cada uno → "Raw" → "Download"):
 
-```powershell
-omni                      # menú interactivo (selector de motor + estado)
-omni o | omni c | omni q  # motor directo
-omni route                # ver qué modelo recomienda por tarea (usa local_ollama por defecto)
-omni doctor               # chequeo
-omni sync                 # pack AGENTS/CLAUDE/MCP/commands/skills al proyecto
-omni test                 # smoke tests
-```
+   | Archivo | URL directa |
+   |---------|-------------|
+   | `.opencode/credentials.json` | `https://raw.githubusercontent.com/javi39483-cloud/omnicode/master/.opencode/credentials.json` |
+   | `.opencode/rate-limit-fallback.json` | `https://raw.githubusercontent.com/javi39483-cloud/omnicode/master/.opencode/rate-limit-fallback.json` |
+   | `opencode.json` | `https://raw.githubusercontent.com/javi39483-cloud/omnicode/master/opencode.json` |
+   | `omnicode/.claude/settings.json` | `https://raw.githubusercontent.com/javi39483-cloud/omnicode/master/omnicode/.claude/settings.json` |
+   | `omnicode/.omnicode/free-models.yaml` | `https://raw.githubusercontent.com/javi39483-cloud/omnicode/master/omnicode/.omnicode/free-models.yaml` |
 
-Para cambiar el perfil edita `default:` en `.omnicode/model-profiles.yaml`:
-- `local_ollama` → modelos locales, consumo ~0 en API (default)
-- `low_cost` → APIs baratas (DeepSeek chat, Qwen fast)
-- `balanced` → mezcla calidad/costo
-- `max_quality` → modelos fuertes (más caro, solo para plan/review complejo)
+3. **Guarda cada archivo** en un editor JSON/YAML (hay apps gratuitas en Play Store).
+4. **Genera tu key OpenRouter** en: `https://openrouter.ai/keys` (gratis, toma 1 minuto).
+5. **Pega la key** en la variable de entorno de tu app de IA (Claude Code móvil → Ajustes → API keys).
 
-## Doctor gate, fallback y consumo
+## 🛠️ Estructura del Repo
 
-```powershell
-omni doctor --strict        # gate: exit 1 si hay problems (keys incoherentes con el perfil activo, drift, etc.)
-node core/src/doctor.mjs --strict  # equivalente sin omni en PATH
-node core/src/sync.mjs --path . --check --json  # drift del pack (exit 1 si hay)
-node core/src/sync.mjs --path . --overwrite     # repara copias derivadas desde la fuente única (raíz del repo)
-```
+Este repositorio incluye toda la configuración necesaria para tener 20 modelos gratuitos con rotación automática al agotarse la cuota:
 
-- Claude sin sesión no es un error: el doctor lo reporta con el fallback disponible (OpenCode/Qwen) y el agente nunca ejecuta `/login`. Para autenticar: `omni c` y dentro `/login` (una vez, lo hace el usuario).
-- Presupuesto automático en `.omnicode/model-profiles.yaml` (`auto.max_seconds_per_task`, `auto.max_engine_attempts`): el menú cancela el motor al superar el tiempo y deja de probar motores al superar los intentos, con aviso visible.
-- `omni route` recomienda el primer provider con key presente (o Ollama local); aliases aceptados: `plan`, `review`, `coding`, `quick`, `fim`.
+- `scripts/install-omni.ps1` - Script PowerShell para Windows (único comando).
+- `scripts/setup.sh` - Script Shell para Termux/Android.
+- `.omnicode/free-models.yaml` - Catálogo 11x1M + 9 backup modelos.
+- `.omnicode/model-profiles.yaml` - Perfil `free_20` por defecto.
+- `omnicode.config.json/yaml` - Configuración de routing unificada.
+- `opencode.json` + `.config/opencode/opencode.json` - Proveedores OpenCode.
+- `.claude/settings.json` - Configuración Claude + OpenRouter env.
+- `.opencode/rate-limit-fallback.json` - Rotación automática 20 modelos.
+- `.opencode/credentials.json` - Cache de login automático.
 
-## Filosofía de fusión
+## 🔑 ¿Cómo obtener tu key OpenRouter?
 
-| Fuente | Lo que se tomó | Cómo se aplica aquí |
-|---|---|---|
-| OpenCode | build/plan, permisos, MCP, terminal-first | `opencode.json`, agentes, flujos |
-| Claude Code | disciplina de ingeniería, PR/review/git, claridad | `workflows/`, `AGENTS.md`, checklists |
-| Qwen Code | subagentes/memoria/skills/multi-superficie | `skills/`, `docs/ROADMAP.md`, diseño modular |
-| DeepSeek Coder | enfoque code-model/FIM/eficiencia | perfiles DeepSeek + routing coding |
-| OpenAI Harmony | formato de respuesta | adapter/nota en providers |
+1. Ve a: `https://openrouter.ai/keys`
+2. Regístrate/Inicia sesión (es gratis).
+3. Crea una key nueva.
+4. La key sirve para todos los modelos `:free` del repositorio.
 
-## Licencia
+## 📬 Soporte
 
-MIT para el contenido original de este repo (ver `LICENSE`). Los proyectos referenciados mantienen sus propias licencias.
+Si tienes problemas al instalar, abre un issue en el repositorio o revisa que estés usando la rama correcta: `master`.
+
+---
+
+**Repo:** `https://github.com/javi39483-cloud/omnicode`
