@@ -7,6 +7,8 @@
   "modelRouting": {
     "profile": "local_ollama",
     "config": ".omnicode/model-profiles.yaml",
+    "providers": ".omnicode/providers.yaml",
+    "free_models": ".omnicode/free-models.yaml",
     "resolved": {
       "plan_review": {
         "task": "plan_review",
